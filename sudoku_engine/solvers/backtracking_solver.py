@@ -1,0 +1,69 @@
+from typing import Generator
+
+from sudoku_engine.basic_types import Color, Vertex
+from sudoku_engine.model.puzzle import Puzzle
+from sudoku_engine.results.solve_result import SolveLimits, SolveResult
+from sudoku_engine.results.step_event import StepEvent
+from sudoku_engine.search.vertex_selector import VertexSelector
+from sudoku_engine.solvers.solver import Solver
+
+
+class BacktrackingSolver(Solver):
+  """Quay lui chính xác bằng đệ quy: thử từng màu còn dùng được,
+  gặp ngõ cụt thì trả về để lời gọi cha thử màu khác
+  Với FirstUncoloredSelector là quay lui thường, với MaxSaturationSelector là quay lui DSATUR
+  Hàm đệ quy _search là generator (yield mỗi lần tô hoặc gỡ), các lời gọi lồng nhau nối bằng yield from
+  Bất biến:
+  B1. Các đỉnh đang tô trên đường đệ quy đều khác nhau và là đỉnh chưa tô lúc đầu,
+      độ sâu đệ quy bằng số đỉnh đó
+  B2. remaining chỉ chứa các màu chưa thử ở đỉnh của lời gọi đó và nằm trong tập ứng viên lúc chọn
+  B3. Khi một lời gọi bắt đầu chọn đỉnh, bảng chứa đúng các ô cho sẵn và các ô đang tô trên đường đệ quy
+  """
+
+  # Ghi đè Solver.KIND_NAME: tên kiểu của bộ giải này
+  KIND_NAME: str = "backtracking"
+
+  # Generator của lần giải hiện tại, tạo ở begin từ _search(0, NO_VERTEX)
+  # Hết generator nghĩa là lần giải đã kết thúc
+  _events: Generator[StepEvent, None, None]
+  # Số lời giải đã tìm thấy
+  _solutionCount: int
+  # Lời giải đầu tiên (bản sao), nếu có
+  _firstSolution: tuple[Color, ...] | None
+  # Đã duyệt hết không gian tìm kiếm chưa (lùi về gốc)
+  _exhausted: bool
+
+  def __init__(self, selector: VertexSelector) -> None:
+    """Tạo bộ giải quay lui dùng bộ chọn đỉnh đã cho, chưa có lần giải nào và chưa có generator"""
+    ...
+
+  def begin(self, puzzle: Puzzle, limits: SolveLimits) -> None:
+    """Dựng bảng, tạo generator _search(0, NO_VERTEX), xóa thống kê"""
+    ...
+
+  def step(self) -> StepEvent:
+    """Chạy generator đến sự kiện kế tiếp (next(events)) và trả về sự kiện đó
+    Hết generator thì đánh dấu kết thúc"""
+    ...
+
+  def solve(self, puzzle: Puzzle, limits: SolveLimits) -> SolveResult:
+    """Đo thời gian quanh begin và vòng lặp chạy hết generator _search, bỏ qua các sự kiện"""
+    ...
+
+  def _search(self, depth: int, previous: Vertex) -> Generator[StepEvent, None, None]:
+    """Hàm đệ quy, mỗi lời gọi làm theo thứ tự:
+    (1) v = selector.select(board, previous)
+    (2) v là NO_VERTEX thì bảng đã đầy: tăng solutionCount, lưu bản sao lời giải đầu,
+        dừng cả cây khi solutionCount chạm solutionLimit, rồi trả về
+    (3) remaining = availableColors(v), theo số màu tăng deadEnds (0 màu, trả về ngay),
+        forcedMoves (1 màu) hoặc choicePoints (từ 2 màu)
+    (4) với mỗi màu c nhỏ nhất còn lại: assign(v, c), tăng nodes, cập nhật maxDepth,
+        dừng nếu chạm maxNodes, yield ASSIGN, yield from _search(depth + 1, v),
+        nếu cây chưa bị dừng thì unassign(v), tăng backtracks, yield UNASSIGN
+    (5) hết màu thì trả về cho lời gọi cha thử màu khác
+    Hàm nóng nhất của engine"""
+    ...
+
+  def result(self) -> SolveResult:
+    """Ghép trạng thái, lời giải đầu, số lời giải, cờ exhausted và thống kê"""
+    ...

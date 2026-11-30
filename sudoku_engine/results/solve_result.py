@@ -72,7 +72,7 @@ class SearchStats:
     self.maxDepth = 0
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class SolveResult:
   """Kết quả của một lần giải: trạng thái, lời giải đầu tiên, số lời giải, thống kê, thời gian
   `firstSolution` là 81 màu theo chỉ số đỉnh, chỉ có khi `status` là SOLVED
