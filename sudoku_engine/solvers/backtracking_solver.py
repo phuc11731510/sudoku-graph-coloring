@@ -1,8 +1,9 @@
 from typing import Generator
 
-from sudoku_engine.basic_types import Color, Vertex
+from sudoku_engine.basic_types import NO_VERTEX, Color, Vertex
+from sudoku_engine.model.board import Board
 from sudoku_engine.model.puzzle import Puzzle
-from sudoku_engine.results.solve_result import SolveLimits, SolveResult
+from sudoku_engine.results.solve_result import SearchStats, SolveLimits, SolveResult
 from sudoku_engine.results.step_event import StepEvent
 from sudoku_engine.search.vertex_selector import VertexSelector
 from sudoku_engine.solvers.solver import Solver
@@ -25,7 +26,7 @@ class BacktrackingSolver(Solver):
 
   # Generator của lần giải hiện tại, tạo ở begin từ _search(0, NO_VERTEX)
   # Hết generator nghĩa là lần giải đã kết thúc
-  _events: Generator[StepEvent, None, None]
+  _events: Generator[StepEvent, None, None] | None
   # Số lời giải đã tìm thấy
   _solutionCount: int
   # Lời giải đầu tiên (bản sao), nếu có
@@ -35,11 +36,27 @@ class BacktrackingSolver(Solver):
 
   def __init__(self, selector: VertexSelector) -> None:
     """Tạo bộ giải quay lui dùng bộ chọn đỉnh đã cho, chưa có lần giải nào và chưa có generator"""
-    ...
+    super().__init__(selector)
+    self._events = None
+    self._solutionCount = 0
+    self._firstSolution = None
+    self._exhausted = False
 
   def begin(self, puzzle: Puzzle, limits: SolveLimits) -> None:
     """Dựng bảng, tạo generator _search(0, NO_VERTEX), xóa thống kê"""
-    ...
+    self._limits = limits
+    self._stats = SearchStats()
+    self._solutionCount = 0
+    self._firstSolution = None
+    self._exhausted = False
+    self._board = Board.fromPuzzle(puzzle)
+    if self._board is None: self._finished = True
+    else: self._finished = False
+    
+    self._events = None
+    if self._board is not None:
+      self._events = self._search(0, NO_VERTEX)
+      
 
   def step(self) -> StepEvent:
     """Chạy generator đến sự kiện kế tiếp (next(events)) và trả về sự kiện đó
