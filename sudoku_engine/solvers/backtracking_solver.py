@@ -3,10 +3,12 @@ from typing import Generator
 from sudoku_engine.basic_types import NO_VERTEX, Color, Vertex
 from sudoku_engine.model.board import Board
 from sudoku_engine.model.puzzle import Puzzle
-from sudoku_engine.results.solve_result import SearchStats, SolveLimits, SolveResult
+from sudoku_engine.results.solve_result import SearchStats, SolveLimits, SolveResult, SolveStatus
 from sudoku_engine.results.step_event import StepEvent
 from sudoku_engine.search.vertex_selector import VertexSelector
 from sudoku_engine.solvers.solver import Solver
+from sudoku_engine.model.color_set_ops import ColorSetOps
+from copy import copy
 
 
 class BacktrackingSolver(Solver):
@@ -79,8 +81,69 @@ class BacktrackingSolver(Solver):
         nếu cây chưa bị dừng thì unassign(v), tăng backtracks, yield UNASSIGN
     (5) hết màu thì trả về cho lời gọi cha thử màu khác
     Hàm nóng nhất của engine"""
-    ...
+    v = self._selector.select(self._board, previous)
+    
+    if v == NO_VERTEX:
+      self._solutionCount += 1
+      
+      if self._firstSolution is None:
+        self._firstSolution = tuple(self._board.colorArray())
+        
+      yield StepEvent.solutionFound()
+      
+    else:
+      remaining = self._board.availableColors(v)
+      n = ColorSetOps.size(remaining)
+      
+      if n == 0:
+        self._stats.deadEnds += 1
+      else:
+        if n == 1:
+          self._stats.forcedMoves += 1
+        else:
+          self._stats.choicePoints += 1
+        
+        while remaining != 0:
+          if (self._limits.maxNodes > 0 and self._stats.nodes >= self._limits.maxNodes):
+            return
+          
+          c = ColorSetOps.lowest(remaining)
+          remaining = ColorSetOps.remove(remaining, c)
+          self._board.assign(v, c)
+          self._stats.nodes += 1
+          
+          if depth + 1 > self._stats.maxDepth:
+            self._stats.maxDepth = depth + 1
+          yield StepEvent.assign(v, c)
+          
+          yield from self._search(depth + 1, v)
+          
+          if (self._solutionCount >= self._limits.solutionLimit or
+              (self._limits.maxNodes > 0 and 
+               self._stats.nodes >= self._limits.maxNodes)):
+            return
+          
+          old = self._board.unassign(v)
+          self._stats.backtracks += 1
+          yield StepEvent.unassign(v, old)
+    
+    hitSolutionLimit = self._solutionCount >= self._limits.solutionLimit
+    hitNodeLimit = self._limits.maxNodes > 0 and self._stats.nodes >= self._limits.maxNodes
 
+    if depth == 0 and not hitSolutionLimit and not hitNodeLimit:
+      self._exhausted = True
+            
   def result(self) -> SolveResult:
     """Ghép trạng thái, lời giải đầu, số lời giải, cờ exhausted và thống kê"""
-    ...
+    if self._board is None:
+      status = SolveStatus.INVALID_PUZZLE
+    elif self._solutionCount >= 1:
+      status = SolveStatus.SOLVED
+    elif self._exhausted:
+      status = SolveStatus.UNSOLVABLE
+    else:
+      status = SolveStatus.LIMIT_REACHED
+    
+    return SolveResult(status, self._firstSolution, self._solutionCount, self._exhausted,
+                       copy(self._stats))
+  
