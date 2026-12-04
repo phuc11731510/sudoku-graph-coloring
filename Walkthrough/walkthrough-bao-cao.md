@@ -1,0 +1,108 @@
+# Walkthrough: Báo cáo cuối kỳ
+
+Cập nhật: 2026-12-04. Trạng thái: **đã có sườn trong Google Doc; chưa viết nội dung**.
+
+## 1. Tài liệu chung
+
+Google Doc của nhóm:
+
+```text
+https://docs.google.com/document/d/1T3BQosbtSiT4EMLdlyWywQ62BkFdoS9x4kRTe2inKmU/edit
+```
+
+Tab chính: **Báo cáo đồ án cuối kì**. Tab còn lại là báo cáo mẫu của đề tài khác, dùng để tham khảo cách trình bày.
+
+## 2. Cấu trúc
+
+Sườn đã ghi vào tab chính:
+
+1. Bìa.
+2. Mục lục.
+3. Nhiệm vụ thành viên nhóm.
+4. Danh mục ký hiệu và chữ viết tắt.
+5. Danh mục bảng biểu.
+6. Danh mục hình vẽ.
+7. Mở đầu: lý do, mục tiêu, đối tượng/phạm vi, phương pháp, kết cấu.
+8. Chương 1 — Cơ sở lý thuyết.
+9. Chương 2 — Bài toán Sudoku và mô hình đồ thị.
+10. Chương 3 — Đề xuất mô hình giải.
+11. Chương 4 — Áp dụng mô hình và thực nghiệm.
+12. Chương 5 — Kết luận.
+13. Tài liệu tham khảo.
+14. Phụ lục (nếu có).
+
+## 3. Định dạng
+
+- Khổ A4.
+- Times New Roman 14.
+- Giãn dòng 1,3.
+- Lề 2,54 cm.
+- Heading 1 cho chương, Heading 2 cho mục, Heading 3 cho mục con.
+- Không đưa code dài vào thân bài; code đầy đủ để ở phụ lục.
+
+## 4. Ngân sách trang
+
+| Phần | Trang dự kiến |
+|---|---:|
+| Bìa, mục lục, nhiệm vụ, danh mục | 6–8 |
+| Mở đầu | 2–3 |
+| Chương 1 | 5–6 |
+| Chương 2 | 4–5 |
+| Chương 3 | 8–10 |
+| Chương 4 | 7–9 |
+| Chương 5 | 2–3 |
+| Tài liệu tham khảo + phụ lục | 3–5 |
+
+Thân báo cáo khoảng 28–36 trang; 30 trang là mục tiêu hợp lý.
+
+## 5. Hình và bảng
+
+Hình:
+
+- 1.1 Đồ thị vô hướng.
+- 1.2 Ví dụ tô màu hợp lệ.
+- 2.1 Bàn Sudoku 9×9.
+- 2.2 Một phần đồ thị Sudoku.
+- 2.3 20 đỉnh kề của một ô.
+- 3.1 Kiến trúc các gói.
+- 3.2 Sơ đồ lớp Solver.
+- 3.3 Cây tìm kiếm quay lui.
+- 4.1 Giao diện chính.
+- 4.2 Chế độ từng bước.
+- 4.3 Biểu đồ so sánh.
+
+Bảng:
+
+- 2.1 Ánh xạ Sudoku sang đồ thị.
+- 3.1 So sánh các bộ chọn đỉnh.
+- 4.1 Tập đề thử.
+- 4.2 Kết quả backtracking.
+- 4.3 Kết quả greedy.
+- 4.4 So sánh tổng hợp.
+
+## 6. Thứ tự viết
+
+1. Mở đầu: chốt lý do, mục tiêu, phạm vi.
+2. Chương 1: định nghĩa và thuật toán.
+3. Chương 2: mô hình đồ thị Sudoku.
+4. Chương 3: thiết kế engine.
+5. Chương 4: cài đặt, GUI, thực nghiệm.
+6. Chương 5: kết luận.
+7. Tài liệu tham khảo, phụ lục.
+8. Rà bố cục, mục lục, danh mục hình/bảng.
+
+## 7. Việc còn thiếu trong Google Doc
+
+- Tên đề tài, học phần, giảng viên, thành viên ở bìa.
+- Nội dung Mở đầu.
+- Bảng ký hiệu đang còn ví dụ `CNN` của mẫu.
+- Mục lục chưa sinh từ heading.
+- Tài liệu tham khảo còn ba mục mẫu.
+- Chưa có hình và bảng thật.
+
+## 8. Lưu ý
+
+- Không mô tả tính năng chưa làm như đã hoàn thành.
+- Nếu GUI mới là prototype, ghi rõ phần đã làm và đưa phần chưa làm vào hạn chế/hướng phát triển.
+- Mọi số liệu thực nghiệm phải lấy từ `BenchmarkRunner`, không tự bịa.
+- Khi sửa Google Doc, đọc lại `revisionId` trước khi ghi để tránh đè thay đổi của người khác.
