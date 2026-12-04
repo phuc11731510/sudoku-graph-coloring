@@ -9,7 +9,7 @@ build/
 *.exe
 *.pyd
 __pycache__/
-Walkthrough/
 uml-engine/
 *.py
 !sudoku_engine/**/*.py
+!Walkthrough/**/*.py
