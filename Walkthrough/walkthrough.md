@@ -2,15 +2,15 @@
 
 <!-- markdownlint-disable MD033 MD040 MD034 MD010 MD036 -->
 
-Cập nhật lần cuối: 2026-12-04. Tình trạng: **engine Python đã có phần nền, bộ chọn đỉnh và hai bộ giải; các gói `support`, `analysis`, GUI và báo cáo chưa xong.** Code hiện tại ở commit `1168b94`; UML ở commit `c7ce165`. Thư mục `reference/` (solver mã nguồn mở tải về để đọc) đã có, xem mục 6.
+Cập nhật lần cuối: 2026-12-06. Tình trạng: **engine Python đã có phần nền, bộ chọn đỉnh và hai bộ giải; gói `support`, GUI và báo cáo chưa xong.** Code hiện tại ở commit `1168b94`; UML ở kho `uml-engine` (đã bỏ chặng 6). Thư mục `reference/` (solver mã nguồn mở tải về để đọc) đã có, xem mục 6.
 
-> ## 🔔 CẬP NHẬT GẦN NHẤT (2026-12-04)
+> ## 🔔 CẬP NHẬT GẦN NHẤT (2026-12-06)
 >
-> - **Đã cài:** `basic_types`, `model` (`Puzzle`, `SudokuGraph`, `ColorSetOps`, `Board`), `search` (`VertexSelector`, `TieBreak`, `FirstUncoloredSelector`, `MaxSaturationSelector`), `results` (`SolveLimits`, `SolveStatus`, `SearchStats`, `SolveResult`, `StepKind`, `StepEvent`), `solvers` (`Solver`, `BacktrackingSolver`, `GreedyColoringSolver`). Các phép thử nằm trong `if __name__ == '__main__'` của từng mô-đun.
-> - **Quyết định thay đổi:** `BacktrackingSolver` dùng generator đệ quy `_search`, không dùng ngăn xếp tường minh. D03 cũ đã được đánh dấu thay đổi; D19 ghi quyết định mới. Xem `walkthrough-thiet-ke-engine.md` mục 8.1 và D19.
-> - **Chưa làm:** `support` (`SolverFactory`, `SolutionVerifier`, `PuzzleSetReader`, `BenchmarkRunner`), `analysis` mới có khung, `gui/`, báo cáo và bộ đề thực nghiệm. Xem `walkthrough-support.md`, `walkthrough-benchmark.md`, `walkthrough-gui.md`, `walkthrough-bao-cao.md`.
-> - **Ghi chú:** `Walkthrough/` không nằm trong repo (bị `.gitignore`); đây là bản ghi cục bộ, nên sao lưu khi cần.
-> - **Không đổi:** mô hình đồ thị Sudoku 81 đỉnh / 810 cạnh / 27 clique; bố trí bitboard cách 3; hai hướng làm A (quay lui) và B (tham lam); trang UML https://phuc11731510.github.io/sudoku-uml-engine/.
+> - **Sửa:** thiết kế giao diện trong [walkthrough-gui.md](walkthrough-gui.md). Bàn cờ mặc định hiển thị kiểu ứng dụng Sudoku thông thường; hai công tắc "Tô màu thật" và "Bản đồ độ bão hòa" (mục 6.1); không vẽ đồ thị riêng và không chạy hai bộ giải cạnh nhau có hoạt ảnh (mục 6.7).
+> - **Mới:** cách giao diện tự suy ra lý do của từng bước mà không sửa engine, đã kiểm chứng trên khoảng 140 nghìn bước (mục 6.5 của walkthrough-gui.md).
+> - **Mới:** so sánh bộ giải bằng cách chạy ngầm trên nhiều đề (mục 7) và bảng các tính năng chơi (mục 8) trong walkthrough-gui.md.
+> - **Mới (chốt):** thay biểu đồ độ sâu bằng bảng các lần đoán đang mở, phương án C (mục 6.6 của walkthrough-gui.md).
+> - **Không đổi:** mã engine; UML (đã bỏ chặng 6 hôm 2026-12-05).
 
 Tài liệu này chỉ ghi những điều đã bàn và đã chốt. Mục 5 (các thuật toán giải Sudoku) nằm ở file riêng [walkthrough-thuat-toan.md](walkthrough-thuat-toan.md), và các bài thực hành Git và GitHub nằm ở file riêng [thuc-hanh-git.md](thuc-hanh-git.md). Phần bắt đầu lên kế hoạch dự án theo hướng lý thuyết đồ thị nằm ở file riêng [walkthrough-bat-dau-ke-hoach.md](walkthrough-bat-dau-ke-hoach.md), và thiết kế engine bằng UML nằm ở file riêng [walkthrough-thiet-ke-engine.md](walkthrough-thiet-ke-engine.md). Phần kế hoạch kỹ thuật chi tiết đã được tách ra: cấu trúc thư mục và thứ tự tạo tệp ở `walkthrough-bat-dau-ke-hoach.md`; kiểm tra, đọc đề và thực nghiệm ở `walkthrough-support.md`; dữ liệu và cách đo ở `walkthrough-benchmark.md`; giao diện ở `walkthrough-gui.md`; báo cáo ở `walkthrough-bao-cao.md`. Bối cảnh gốc nằm ở `ngữ cảnh dự án.txt` cùng thư mục cha.
 

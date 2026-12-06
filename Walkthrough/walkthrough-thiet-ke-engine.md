@@ -2,15 +2,15 @@
 
 <!-- markdownlint-disable MD033 MD040 MD034 MD010 MD036 MD013 -->
 
-Cập nhật lần cuối: 2026-12-04. Tình trạng: **thiết kế engine đã có bản cài đặt Python cho `model`, `search`, `solvers`, `results`; `support`, `analysis`, GUI và báo cáo chưa xong.** Phần lớn quyết định là đề xuất; những chỗ đã chốt hoặc đã thay đổi được ghi riêng (xem D19).
+Cập nhật lần cuối: 2026-12-05. Tình trạng: **thiết kế engine đã có bản cài đặt Python cho `model`, `search`, `solvers`, `results`; `support`, GUI và báo cáo chưa xong.** Phần lớn quyết định là đề xuất; những chỗ đã chốt hoặc đã thay đổi được ghi riêng (xem D19).
 
-File này gom các thông tin về thiết kế engine mà trang sơ đồ UML tương tác (kho riêng `sudoku-uml-engine`, thư mục `uml-engine/` trên máy; xem trực tuyến tại https://phuc11731510.github.io/sudoku-uml-engine/) không hiển thị. Trang đó chỉ còn **sơ đồ lớp**: bấm vào một lớp, một thành viên hoặc một đường nối để xem mô tả đầy đủ. Các mục 6 và 7 là bản chụp gần nhất ngày 2026-12-04 của dữ liệu sơ đồ (`uml-engine/data/classes_*.json` và `relations.json`); nếu hai nơi khác nhau thì dữ liệu của sơ đồ là bản mới nhất. Các mục còn lại chỉ có ở file này.
+File này gom các thông tin về thiết kế engine mà trang sơ đồ UML tương tác (kho riêng `sudoku-uml-engine`, thư mục `uml-engine/` trên máy; xem trực tuyến tại https://phuc11731510.github.io/sudoku-uml-engine/) không hiển thị. Trang đó chỉ còn **sơ đồ lớp**: bấm vào một lớp, một thành viên hoặc một đường nối để xem mô tả đầy đủ. Các mục 6 và 7 là bản chụp gần nhất ngày 2026-12-05 của dữ liệu sơ đồ (`uml-engine/data/classes_*.json` và `relations.json`); nếu hai nơi khác nhau thì dữ liệu của sơ đồ là bản mới nhất. Các mục còn lại chỉ có ở file này.
 
 ---
 
 ## 1. Phạm vi, trạng thái và những gì đã kiểm chứng
 
-- **Trạng thái:** Bản thiết kế đã có mã cho `model`, `search`, `solvers`, `results`; `support`, `analysis`, GUI và báo cáo chưa xong. Phúc đã chọn: bố trí bitboard cách 3 (27 mặt nạ chữ số đã dùng), tên tiếng Anh, thiết kế kiểu OOP, trang HTML tương tác.
+- **Trạng thái:** Bản thiết kế đã có mã cho `model`, `search`, `solvers`, `results`; `support`, GUI và báo cáo chưa xong. Phúc đã chọn: bố trí bitboard cách 3 (27 mặt nạ chữ số đã dùng), tên tiếng Anh, thiết kế kiểu OOP, trang HTML tương tác.
 - **Phạm vi:** Chỉ phần engine. Giao diện đồ họa sẽ có sơ đồ riêng sau; các điểm nối với giao diện đã được dành sẵn (xem mục 13), nên khi thêm giao diện không phải sửa lớp nào của engine.
 - **Ngôn ngữ:** Thiết kế trung lập ngôn ngữ: dùng được cho C++ lẫn Python. Mỗi lớp và mỗi thành viên quan trọng có ghi chú cách viết trong C++ và trong Python.
 - **Đã kiểm chứng:** Hợp đồng của Board, các bộ chọn đỉnh, hai bộ giải, SearchStats và API từng bước đã được thử bằng một bản mẫu Python và một bản mẫu C++ nằm trong thư mục tạm của Claude (không thuộc dự án), ngày 2026-10-16. Kết quả: bất biến của Board giữ đúng sau 20.000 thao tác assign/unassign ngẫu nhiên; độ bão hòa luôn bằng 9 trừ số ứng viên; phát lại các sự kiện từng bước cho đúng bảng cuối; các bộ đếm thống kê thỏa đẳng thức T1 trên 10 lần chạy; bản C++ và bản Python cho cùng số nút trên cùng đề.
@@ -100,12 +100,12 @@ Bảng này nối ngôn ngữ của lý thuyết đồ thị (dùng trong báo c
 | DSATUR (Brélaz) | Chọn ô có ít ứng viên nhất (MRV) | `MaxSaturationSelector` |
 | Tô màu tham lam | Điền chữ số nhỏ nhất hợp lệ, không quay lui | `GreedyColoringSolver` |
 | Tìm kiếm có quay lui | Thử, gặp ngõ cụt thì lùi | `BacktrackingSolver` |
-| Số sắc độ χ(G) | Số chữ số tối thiểu để điền hợp lệ: 9 | `GraphProperties.chromaticNumber` |
-| Cận Δ + 1 | Tham lam theo thứ tự bất kỳ không cần quá 21 màu | `GraphProperties.maxDegreePlusOne` |
+| Số sắc độ χ(G) | Số chữ số tối thiểu để điền hợp lệ: 9 | Không có lớp riêng; dùng trong lý thuyết của báo cáo |
+| Cận Δ + 1 | Tham lam theo thứ tự bất kỳ không cần quá 21 màu | Không có lớp riêng; dùng trong lý thuyết của báo cáo |
 
 ## 6. Các lớp: thứ tự đọc và danh sách theo gói
 
-Sơ đồ có 28 lớp và kiểu, cộng một thẻ tra cứu «Kiểu cơ bản» (`BasicTypes`) định nghĩa các tên kiểu xuất hiện trong chữ ký (`Vertex`, `Color`, `ColorSet`, `CliqueId`, `Edge`, `Nanos` và các kiểu chứa), tổng cộng 29 thẻ. Thẻ này không phải lớp: `Color` chẳng hạn chỉ là một số nguyên từ 0 đến 9, và `ColorSet` là một số nguyên 9 bit (các hàm tính trên nó nằm ở lớp tiện ích `ColorSetOps`). Mô tả đầy đủ của từng lớp (thuộc tính, phương thức, hàm dựng, tiền điều kiện, hậu điều kiện, ví dụ) nằm trong sơ đồ.
+Sơ đồ có 26 lớp và kiểu, cộng một thẻ tra cứu «Kiểu cơ bản» (`BasicTypes`) định nghĩa các tên kiểu xuất hiện trong chữ ký (`Vertex`, `Color`, `ColorSet`, `CliqueId`, `Edge`, `Nanos` và các kiểu chứa), tổng cộng 27 thẻ. Thẻ này không phải lớp: `Color` chẳng hạn chỉ là một số nguyên từ 0 đến 9, và `ColorSet` là một số nguyên 9 bit (các hàm tính trên nó nằm ở lớp tiện ích `ColorSetOps`). Mô tả đầy đủ của từng lớp (thuộc tính, phương thức, hàm dựng, tiền điều kiện, hậu điều kiện, ví dụ) nằm trong sơ đồ.
 
 ### 6.1. Thứ tự đọc
 
@@ -167,13 +167,6 @@ Số trên mỗi thẻ của sơ đồ là bước đọc. Nguyên tắc: lớp 
 | 24 | `PuzzleSetReader` | Đọc tập đề từ file để chạy thực nghiệm. |
 | 25 | `BenchmarkSummary` | Số liệu tổng hợp của một lần thực nghiệm; dùng SearchStats. |
 | 26 | `BenchmarkRunner` | Chạy một bộ giải trên nhiều đề; dùng hầu hết các lớp ở trên nên đọc gần cuối. |
-
-**Chặng 6: Phân tích đồ thị (tùy chọn).** Đo tính chất của đồ thị Sudoku. Đề xuất chưa chốt; bỏ phần này không ảnh hưởng phần còn lại.
-
-| Bước | Lớp | Vì sao đọc ở bước này |
-| --- | --- | --- |
-| 27 | `GraphProperties` | Các tính chất đồ thị Sudoku do GraphAnalyzer tính (tùy chọn). |
-| 28 | `GraphAnalyzer` | Phân tích đồ thị và đếm số màu của tham lam (tùy chọn). |
 
 ### 6.2. Danh sách theo gói
 
@@ -239,18 +232,9 @@ Tạo bộ giải theo tên, kiểm tra lời giải, đọc tập đề, chạy
 | `BenchmarkSummary` | kiểu giá trị | Hỗ trợ | Số liệu tổng hợp của một lần chạy thực nghiệm. |
 | `BenchmarkRunner` | lớp tiện ích | Hỗ trợ | Chạy một bộ giải trên nhiều đề và tổng hợp số liệu. |
 
-#### Phân tích đồ thị (tùy chọn)
-
-Đo tính chất của đồ thị Sudoku và so sánh số màu của thuật toán tham lam.
-
-| Lớp | Loại | Trạng thái | Mục đích |
-| --- | --- | --- | --- |
-| `GraphProperties` | kiểu giá trị | Tùy chọn | Các tính chất đồ thị Sudoku do `GraphAnalyzer` tính. |
-| `GraphAnalyzer` | lớp tiện ích | Tùy chọn | Đo tính chất của đồ thị Sudoku và số màu của tô màu tham lam khi KHÔNG giới hạn 9 màu. |
-
 ## 7. Quan hệ giữa các lớp
 
-Có 42 quan hệ. Mũi tên chỉ từ lớp phụ thuộc hoặc lớp con tới lớp được dùng hoặc lớp cha. Mặc định sơ đồ chỉ vẽ các quan hệ cấu trúc (kế thừa, cài đặt giao diện, sở hữu, kết hợp lỏng, liên kết) cho gọn; các quan hệ phụ thuộc hiện khi bạn chọn một lớp hoặc bật «Hiện mọi quan hệ phụ thuộc».
+Có 39 quan hệ. Mũi tên chỉ từ lớp phụ thuộc hoặc lớp con tới lớp được dùng hoặc lớp cha. Mặc định sơ đồ chỉ vẽ các quan hệ cấu trúc (kế thừa, cài đặt giao diện, sở hữu, kết hợp lỏng, liên kết) cho gọn; các quan hệ phụ thuộc hiện khi bạn chọn một lớp hoặc bật «Hiện mọi quan hệ phụ thuộc».
 
 | Từ | Loại | Đến | Nhãn | Giải thích |
 | --- | --- | --- | --- | --- |
@@ -286,12 +270,9 @@ Có 42 quan hệ. Mũi tên chỉ từ lớp phụ thuộc hoặc lớp con tớ
 | `BenchmarkRunner` | phụ thuộc | `SolutionVerifier` | kiểm tra lời giải | Mỗi lời giải được kiểm tra bên ngoài phần đo thời gian. |
 | `BenchmarkRunner` | phụ thuộc | `BenchmarkSummary` | tạo | run() trả về BenchmarkSummary. |
 | `BenchmarkSummary` | sở hữu (composition) | `SearchStats` | totalStats | Tổng các SearchStats của mọi đề. |
-| `GraphAnalyzer` | phụ thuộc | `SudokuGraph` | phân tích | Tính các tính chất từ bảng đỉnh kề và bảng nhóm. |
-| `GraphAnalyzer` | phụ thuộc | `GraphProperties` | tạo | properties() trả về GraphProperties. |
 | `BacktrackingSolver` | phụ thuộc | `ColorSetOps` | lowest, remove | Trong `_search`, biến `remaining` có kiểu `ColorSet`; lấy màu nhỏ nhất bằng `lowest` rồi bỏ màu đó khỏi tập bằng `remove`. |
 | `Solver` | sở hữu (composition) | `SearchStats` | stats | Bộ giải sở hữu bộ đếm của lần giải hiện tại; `stats()` trả về tham chiếu tới nó. |
 | `SolverFactory` | phụ thuộc | `TieBreak` | tham số của create() | `SolverFactory.create` nhận luật hòa và chuyển cho `MaxSaturationSelector`. |
-| `GraphAnalyzer` | phụ thuộc | `TieBreak` | tham số của dsaturColorCount() | Cho phép đo số màu của DSATUR với cả hai luật hòa. |
 | `BenchmarkRunner` | phụ thuộc | `Puzzle` | Iterator<Puzzle> | Nguồn đề là một bộ lặp trả về từng `Puzzle`. |
 | `BenchmarkRunner` | phụ thuộc | `SolveLimits` | tham số của run() | Cùng một giới hạn được áp dụng cho mọi đề trong lần chạy. |
 | `GreedyColoringSolver` | phụ thuộc | `ColorSetOps` | lowest | Với mỗi đỉnh được chọn, bộ giải tham lam lấy màu nhỏ nhất trong tập ứng viên bằng `ColorSetOps.lowest`. |
@@ -515,14 +496,14 @@ Tham lam thứ tự cố định tô ô 2 màu 1, ô 3 màu 2, ô 5 màu 4, ô 6
 - **Bằng chứng:** T1 giữ đúng trên 10 lần chạy của bản mẫu (kiểm tra bằng mã).
 - **Ảnh hưởng tới:** `SearchStats`
 
-### D10. Tham lam trong engine giới hạn 9 màu; đếm màu không giới hạn thuộc gói tùy chọn (Đề xuất)
+### D10. Tham lam trong engine giới hạn 9 màu; engine không đếm màu không giới hạn (Đề xuất, sửa ngày 2026-12-05)
 
-- **Quyết định:** GreedyColoringSolver dừng với STUCK khi hết màu. Số màu 14 (thứ tự cố định) và 10 (DSATUR) trên đồ thị rỗng do GraphAnalyzer đo với tập màu rộng 32 bit.
+- **Quyết định:** GreedyColoringSolver dừng với STUCK khi hết màu. Số màu 14 (thứ tự cố định) và 10 (DSATUR) trên đồ thị rỗng là số đo ngoài engine; gói phân tích đồ thị đã bỏ ngày 2026-12-05.
 - **Lý do:** Giữ ColorSet 9 bit nhỏ gọn cho đường chạy nóng; hai việc đo khác mục đích.
 - **Phương án khác:**
   - Cho Board dùng 32 bit để đếm màu tùy ý: tốn bộ nhớ và làm chậm đường nóng (chưa đo).
 - **Bằng chứng:** Hai số 14 và 10 đã đo ở walkthrough-bat-dau-ke-hoach.md mục 2.
-- **Ảnh hưởng tới:** `GreedyColoringSolver`, `GraphAnalyzer`
+- **Ảnh hưởng tới:** `GreedyColoringSolver`
 
 ### D11. Chỉ đo thời gian quanh cả lần giải (Đề xuất)
 
@@ -612,11 +593,11 @@ Những chỗ còn mở hoặc cần đo trước khi chốt. Không chỗ nào 
 - **O3. Tối ưu bộ chọn DSATUR.** Dừng sớm ở độ bão hòa 8, giữ danh sách đỉnh chưa tô. Chỉ làm sau khi có số đo; không đổi sơ đồ.
 - **O4. Hàm ảo cho bộ chọn đỉnh.** Đã dùng `VertexSelector` trừu tượng và gọi `select` qua hàm ảo; Python không có template, nên không còn phương án lớp mẫu. Nếu đo thấy chi phí gọi hàm ảo đáng kể, có thể chép thân hàm vào vòng lặp nóng sau.
 - **O5. Cách 1 (81 mặt nạ ứng viên) làm Board thay thế.** Giữ để thử và so sánh sau, đặc biệt nếu thêm luật suy luận sâu hơn.
-- **O6. Có giữ gói phân tích đồ thị (GraphAnalyzer) không.** Đề xuất chưa chốt (walkthrough-bat-dau-ke-hoach.md mục 3). Bỏ gói này không ảnh hưởng phần còn lại.
+- **O6. Có giữ gói phân tích đồ thị không.** Đã chốt ngày 2026-12-05: bỏ. Gói `analysis` (`GraphAnalyzer`, `GraphProperties`) và chặng đọc 6 không còn trên sơ đồ.
 - **O7. Quy ước đặt tên.** Với engine Python, dùng `snake_case` theo PEP 8 cho tên tệp, hàm và thuộc tính, giữ `PascalCase` cho tên lớp; sơ đồ dùng camelCase nên đổi mechanically (mục 12.3). Quyết định #8 ở mục 7.19 của walkthrough.md (quy ước C++) chỉ còn áp dụng nếu có phần C++.
 - **O8. Giấy phép các tập đề.** Chưa kiểm tra giấy phép từng tập trong data.zip; chưa quyết định đưa tập nào vào kho.
 - **O9. Danh sách kiểm thử đơn vị.** Đã có trong `if __name__ == '__main__'` của `solver.py`, `backtracking_solver.py`, `greedy_coloring_solver.py` và các mô-đun `model` / `search`. Đã phủ: bất biến `Board`, `saturation = 9 − size(availableColors)`, T1, phát lại sự kiện, đề vô nghiệm, đề xung đột, đề nhiều lời giải, kích thước và bậc của `SudokuGraph`. Còn thiếu bộ kiểm tra độc lập trong `tests/` và kiểm thử trên tập đề lớn.
-- **O10. Cấu trúc thư mục của kho.** Đã chốt `sudoku_engine/` với các gói `model`, `search`, `results`, `solvers`; `support`, `analysis`, `gui` sẽ thêm sau. `uml-engine/` vẫn là kho riêng. Cây chi tiết ở `walkthrough-bat-dau-ke-hoach.md` mục 5.
+- **O10. Cấu trúc thư mục của kho.** Đã chốt `sudoku_engine/` với các gói `model`, `search`, `results`, `solvers`; `support`, `gui` sẽ thêm sau. `uml-engine/` vẫn là kho riêng. Cây chi tiết ở `walkthrough-bat-dau-ke-hoach.md` mục 5.
 
 ## 12. Hiệu năng và ngôn ngữ
 

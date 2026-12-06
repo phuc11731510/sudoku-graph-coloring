@@ -176,4 +176,3 @@ Phép thử nên có:
 - Viết phép thử trong `if __name__ == '__main__'` của từng mô-đun, theo cách các mô-đun hiện tại đang làm.
 - Cập nhật `uml-engine/data/classes_support.json` nếu chữ ký thay đổi.
 - Chưa cần GUI; GUI sẽ gọi `SolverFactory` và `Solver.step`.
-- Chưa cần `analysis`; `BenchmarkRunner` không phụ thuộc `GraphAnalyzer`.

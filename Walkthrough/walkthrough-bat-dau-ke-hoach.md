@@ -47,12 +47,12 @@ Dù làm thêm các việc trên, Sudoku vẫn là một đồ thị cố địn
 
 Sơ đồ UML ([walkthrough-thiet-ke-engine.md](walkthrough-thiet-ke-engine.md)) chỉ cho biết các lớp và quan hệ giữa chúng, chưa cho biết lớp nào nằm ở tệp nào và tệp nào nằm ở thư mục nào. Mục này đề xuất cách đặt. **Cập nhật 2026-10-18:** Phúc đã đổi sang viết toàn bộ engine bằng Python, nên mục này được viết lại cho Python (bản đầu tiên giả định engine C++ cộng pybind11 và đã bị thay). **Cây thư mục dưới đây vẫn là đề xuất chưa chốt.** Nó chi tiết hóa [walkthrough.md mục 7.12](walkthrough.md#712-cấu-trúc-kho-đề-xuất-cho-dự-án) và trả lời việc còn mở O10 của thiết kế engine. Sơ đồ UML không bị sửa, vì nó trung lập ngôn ngữ.
 
-**Trạng thái 2026-12-04:** cây dưới đây là quy hoạch, không phải cây hiện tại. Hiện có `sudoku_engine/{basic_types.py, model/, search/, results/, solvers/}`; `support/`, `analysis/`, `gui/`, `tests/`, `data/`, `tools/`, `docs/` chưa có. `solver.py` chỉ còn `Solver`; `SearchFrame` và `SearchPhase` không được cài vì D19 (quay lui bằng generator đệ quy).
+**Trạng thái 2026-12-04:** cây dưới đây là quy hoạch, không phải cây hiện tại. Hiện có `sudoku_engine/{basic_types.py, model/, search/, results/, solvers/}`; `support/`, `gui/`, `tests/`, `data/`, `tools/`, `docs/` chưa có. `solver.py` chỉ còn `Solver`; `SearchFrame` và `SearchPhase` không được cài vì D19 (quay lui bằng generator đệ quy).
 
 ### 5.1. Bốn nguyên tắc
 
-1. **Mỗi gói của sơ đồ UML là một thư mục.** Sơ đồ có sáu gói: Mô hình bài toán (`model`), Chiến lược chọn đỉnh (`search`), Bộ giải (`solvers`), Kết quả và sự kiện (`results`), Kiểm tra, dữ liệu, thực nghiệm (`support`) và Phân tích đồ thị (`analysis`, tùy chọn). Nhờ vậy, từ một lớp trên sơ đồ có thể tìm ra tệp của nó, và ngược lại.
-2. **Phụ thuộc đi một chiều giữa các thư mục, không có vòng.** Gộp 44 quan hệ trong `uml-engine/data/relations.json` theo gói thì ra: `model` và `results` không dùng gói nào; `search` dùng `model`; `solvers` dùng `model`, `results` và `search`; `analysis` dùng `model` và `search`; `support` dùng cả bốn gói `model`, `results`, `search`, `solvers`. Vì không có vòng, một tệp chỉ được `import` tệp của gói ở tầng thấp hơn. Với Python quy tắc này đặc biệt quan trọng: hai tệp `import` lẫn nhau thì Python báo lỗi khi nạp (lỗi import vòng tròn).
+1. **Mỗi gói của sơ đồ UML là một thư mục.** Sơ đồ có năm gói: Mô hình bài toán (`model`), Chiến lược chọn đỉnh (`search`), Bộ giải (`solvers`), Kết quả và sự kiện (`results`) và Kiểm tra, dữ liệu, thực nghiệm (`support`). Nhờ vậy, từ một lớp trên sơ đồ có thể tìm ra tệp của nó, và ngược lại.
+2. **Phụ thuộc đi một chiều giữa các thư mục, không có vòng.** Gộp 39 quan hệ trong `uml-engine/data/relations.json` theo gói thì ra: `model` và `results` không dùng gói nào; `search` dùng `model`; `solvers` dùng `model`, `results` và `search`; `support` dùng cả bốn gói `model`, `results`, `search`, `solvers`. Vì không có vòng, một tệp chỉ được `import` tệp của gói ở tầng thấp hơn. Với Python quy tắc này đặc biệt quan trọng: hai tệp `import` lẫn nhau thì Python báo lỗi khi nạp (lỗi import vòng tròn).
 3. **Engine không biết giao diện.** Giao diện gọi vào engine chứ engine không gọi ngược ([thiết kế, mục 13](walkthrough-thiet-ke-engine.md#13-điểm-nối-với-giao-diện-đồ-họa)). Vì vậy không tệp nào trong `sudoku_engine/` được `import` từ `gui/`, và engine chỉ dùng thư viện chuẩn của Python.
 4. **Chia theo mảng việc làm**, để hai người sửa hai tệp khác nhau thì Git tự gộp ([walkthrough.md mục 7.6](walkthrough.md#76-hai-người-sửa-cùng-lúc-gộp-tự-động-và-xung-đột)).
 
@@ -88,13 +88,11 @@ Mỗi dòng ghi tên tệp, rồi đến các lớp và kiểu của sơ đồ U
 │   │   ├── solver.py                   Solver
 │   │   ├── backtracking_solver.py      BacktrackingSolver
 │   │   └── greedy_coloring_solver.py   GreedyColoringSolver
-│   ├── support/              gói «Kiểm tra, dữ liệu, thực nghiệm»
-│   │   ├── solver_factory.py           SolverFactory, SolverKind
-│   │   ├── solution_verifier.py        SolutionVerifier, VerificationResult, VerificationError
-│   │   ├── puzzle_set_reader.py        PuzzleSetReader
-│   │   └── benchmark_runner.py         BenchmarkRunner, BenchmarkSummary
-│   └── analysis/             gói «Phân tích đồ thị» (tùy chọn, O6)
-│       └── graph_analyzer.py           GraphAnalyzer, GraphProperties
+│   └── support/              gói «Kiểm tra, dữ liệu, thực nghiệm»
+│       ├── solver_factory.py           SolverFactory, SolverKind
+│       ├── solution_verifier.py        SolutionVerifier, VerificationResult, VerificationError
+│       ├── puzzle_set_reader.py        PuzzleSetReader
+│       └── benchmark_runner.py         BenchmarkRunner, BenchmarkSummary
 │                             (mỗi thư mục con của sudoku_engine/ cũng có một tệp __init__.py trống)
 │
 ├── gui/                      giao diện; chỉ gọi vào sudoku_engine
@@ -129,7 +127,7 @@ Mỗi dòng ghi tên tệp, rồi đến các lớp và kiểu của sơ đồ U
 #### 5.2.1. Những điểm cần giải thích
 
 - **Cách chạy từ thư mục gốc của kho.** Python chỉ tìm `sudoku_engine` nếu thư mục gốc nằm trong đường dẫn tìm module. Mình đã thử trên máy của Phúc với một bộ khung rỗng cùng cấu trúc: chạy `py gui/main.py` **báo lỗi** `ModuleNotFoundError: No module named 'sudoku_engine'` (vì khi đó Python chỉ thêm thư mục `gui/` vào đường dẫn), còn `py -m gui.main` chạy được và `py -m unittest discover -s tests -t .` chạy được kiểm thử. Vì vậy đề xuất luôn đứng ở thư mục gốc rồi chạy bằng `py -m ...`. Mình cũng thử bỏ `__init__.py`: `py -m gui.main` vẫn chạy khi `gui/` không có tệp đó, còn `unittest discover` **báo lỗi** `Start directory is not importable` khi `tests/` không có. Cây ở trên vẫn đặt `__init__.py` ở cả hai thư mục cho đồng nhất. (Bộ khung thử chỉ có một hàm trả chuỗi; chưa thử với mã thật.)
-- **`__init__.py`.** Tệp này đánh dấu thư mục là một gói Python và là nơi chạy mã khi gói được nạp (chạy thử cho thấy Python 3.13 vẫn nạp được `sudoku_engine` khi thiếu tệp này, dưới dạng «gói không gian tên» không có mã khởi tạo và không gom được tên công khai). Tệp ở gốc `sudoku_engine/` nạp các gói con theo đúng thứ tự phụ thuộc ở 5.1 (`model`, `results`, `search`, `solvers`, `support`, rồi `analysis`) và nêu tên các lớp công khai, để giao diện viết `from sudoku_engine import Board` mà không phải biết lớp nằm ở tệp nào.
+- **`__init__.py`.** Tệp này đánh dấu thư mục là một gói Python và là nơi chạy mã khi gói được nạp (chạy thử cho thấy Python 3.13 vẫn nạp được `sudoku_engine` khi thiếu tệp này, dưới dạng «gói không gian tên» không có mã khởi tạo và không gom được tên công khai). Tệp ở gốc `sudoku_engine/` nạp các gói con theo đúng thứ tự phụ thuộc ở 5.1 (`model`, `results`, `search`, `solvers`, rồi `support`) và nêu tên các lớp công khai, để giao diện viết `from sudoku_engine import Board` mà không phải biết lớp nằm ở tệp nào.
 - **Tên.** Tên tệp dùng `snake_case`; tên lớp giữ nguyên `PascalCase` như trên sơ đồ; tên hàm và thuộc tính đổi từ `camelCase` của sơ đồ sang `snake_case` theo PEP 8 (ví dụ `neighborsOf` thành `neighbors_of`, như [thiết kế, mục 12.3](walkthrough-thiet-ke-engine.md#123-đối-chiếu-c-và-python) đã ghi). Với Python, việc còn mở O7 (quy ước đặt tên C++) không còn cần quyết định.
 - **Vòng lặp nóng và cách chia tệp.** Quy tắc H6 (chép tham chiếu vào biến cục bộ, viết biểu thức bit trực tiếp thay vì gọi hàm nhỏ) áp dụng cho thân của `_search` trong `backtracking_solver.py`, `_advance` trong `greedy_coloring_solver.py` và `select` trong `max_saturation_selector.py`. Hệ quả: vòng lặp đó đọc thẳng các mảng của `Board` thay vì gọi từng phương thức của nó. Điều này không đổi cách chia tệp, nhưng các phương thức nhỏ của `Board` vẫn cần có cho giao diện và kiểm thử.
 - **Kiểu giá trị.** Các lớp `value` của sơ đồ (như `SolveResult`, `SearchStats`, `StepEvent`) viết bằng `@dataclass(slots=True)`; trong vòng lặp nóng thì dùng `tuple` ([thiết kế, mục 12.3](walkthrough-thiet-ke-engine.md#123-đối-chiếu-c-và-python)).
@@ -182,13 +180,11 @@ Thứ tự đọc (số trên mỗi thẻ UML) cũng là một thứ tự tạo 
 | 6 | `solution_verifier.py` và `tests/independent/verify_solution.py` | 23, 24, 25 | Lời giải của bước 5 qua cả hai bộ kiểm tra |
 | 7 | `greedy_coloring_solver.py`, `solver_factory.py`, `puzzle_set_reader.py`, `benchmark_runner.py`, `tools/run_benchmark.py` | 20, 21, 22, 26, 27, 28 | Lần đo đầu tiên trên tập đề nhỏ |
 | 8 | `gui/` | | Chạy bằng `py -m gui.main` |
-| 9 | (Tùy chọn) `analysis/` và `tools/measure_graph_properties.py` | 29, 30 | Khớp bảng đo ở mục 2 |
 
-**Trạng thái 2026-12-04:** bước 1–5 đã xong. Bước 6–9 chưa làm:
+**Trạng thái 2026-12-04:** bước 1–5 đã xong. Bước 6–8 chưa làm:
 - Bước 6: chưa có `SolutionVerifier` và bộ kiểm tra độc lập.
 - Bước 7: `GreedyColoringSolver` đã có; `SolverFactory`, `PuzzleSetReader`, `BenchmarkRunner` và `tools/run_benchmark.py` chưa có.
 - Bước 8: chưa có `gui/`.
-- Bước 9: `analysis/` mới có khung, chưa có `tools/measure_graph_properties.py`.
 
 ### 5.7. Tác động tới hiệu năng engine
 
@@ -213,7 +209,7 @@ Cách chia thư mục và tên tệp **không đổi mã** mà Python chạy ở
 | Có làm việc 4 (hướng E) hay không | Chưa chốt; phụ thuộc cách chấm |
 | Giảng viên chấm nặng thuật toán hay sản phẩm | Chưa biết, cần hỏi giảng viên |
 | Lưu script đo tính chất đồ thị vào dự án | Chưa làm; nếu cần thì phải lưu để người khác chạy lại. Nếu theo mục 5, đặt ở `tools/measure_graph_properties.py` |
-| Chốt cây thư mục ở mục 5.2 | Đã chốt phần engine (`sudoku_engine/`); `support/`, `analysis/`, `gui/` sẽ thêm sau |
+| Chốt cây thư mục ở mục 5.2 | Đã chốt phần engine (`sudoku_engine/`); `support/`, `gui/` sẽ thêm sau |
 | Khung kiểm thử (`unittest` hoặc `pytest`) | Đã chọn cách viết phép thử trong `if __name__ == '__main__'`; chưa tách `tests/` |
 | Bộ công cụ giao diện (đã cài sẵn `PySide6`, `pygame`, `tkinter`) | Đã chọn PySide6 6.9.2; chưa cài đặt GUI |
 | Giấy phép các tập đề để đưa vào `data/puzzles/` | Chưa kiểm tra (O8) |
