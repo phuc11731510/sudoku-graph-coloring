@@ -1,0 +1,269 @@
+# Walkthrough: Đồng bộ giao diện PySide6 vào dự án
+
+Cập nhật: 2026-12-17. Trạng thái: **đã kéo commit `776ed41` (“Add Sudoku GUI”) từ `origin/main`, đã sửa mục 3.1 trong Google Doc, đã đồng bộ dữ liệu UML và đã chạy thử giao diện; chưa commit.**
+
+Tài liệu này ghi lại đợt chỉnh sửa khi bạn của bạn thêm gói `gui/`, đồng thời là hướng dẫn chạy **chương trình chính** (`gui/main.py`) để dùng cho báo cáo và demo. Bản thiết kế ban đầu vẫn nằm ở `Walkthrough/walkthrough-gui.md`; khi hai tài liệu khác nhau thì bản thực tế trong `gui/` và tài liệu này đúng hơn.
+
+## 1. Đợt kéo về đã thay đổi gì
+
+Lệnh đã chạy:
+
+```powershell
+git fetch origin
+git pull --ff-only origin main
+```
+
+Kết quả: fast-forward `c25c499` → `776ed41` (tác giả Thanh Phương, 2026-12-16), không xung đột. Thay đổi cục bộ đang có ở `Walkthrough/walkthrough-bao-cao.md` được giữ nguyên.
+
+| Tệp | Thay đổi |
+|---|---|
+| `gui/__init__.py` | Tệp rỗng, đánh dấu gói Python |
+| `gui/main.py` | `MainWindow`, điểm chạy chương trình (`if __name__ == "__main__"`) |
+| `gui/board_view.py` | `BoardView`: vẽ bàn cờ 9×9 và xử lý chuột, phím |
+| `gui/control_panel.py` | `ControlPanel`: ô nhập đề, chọn thuật toán/độ khó, các nút điều khiển |
+| `gui/number_pad.py` | `NumberPad`: bảng số 1–9 và nút xóa |
+| `gui/stats_panel.py` | `StatsPanel`: bảng thống kê bộ giải |
+| `.gitignore` | Thêm `!gui/` và `!gui/**/*.py` để theo dõi mã giao diện |
+
+Không có tệp Markdown nào trong `Walkthrough/` được thêm bởi commit này.
+
+## 2. Trạng thái mới của gói `gui`
+
+Trước đây báo cáo ghi “Gói giao diện là phần dự kiến, chưa cài đặt”. Nay gói `gui` đã có mã thật và là gói thứ sáu của dự án.
+
+### 2.1. Các lớp thực tế
+
+| Lớp | Kế thừa | Vai trò |
+|---|---|---|
+| `MainWindow` | `QMainWindow` | Cửa sổ chính; ghép các widget, nối nút bấm với engine, giữ bộ giải và timer |
+| `BoardView` | `QWidget` | Tự vẽ bàn cờ bằng `QPainter`, chọn ô, nhập/xóa số, tô đỏ ô trùng |
+| `ControlPanel` | `QScrollArea` | Ô nhập đề, nút New Game/Nhập đề, chọn độ khó, chọn thuật toán, các nút quá trình giải |
+| `NumberPad` | `QWidget` | Lưới 3×3 các nút số 1–9 và nút “Xóa số” |
+| `StatsPanel` | `QWidget` | Hiển thị trạng thái và các bộ đếm; mặc định ẩn |
+
+### 2.2. Phụ thuộc thực tế của gói `gui`
+
+Các tệp trong `gui/` chỉ import PySide6 và các phần của engine như sau:
+
+- `gui/main.py` import:
+  - `sudoku_engine.support.puzzle_bank.PuzzleBank`
+  - `sudoku_engine.support.solver_factory.SolverFactory`, `SolverKind`
+  - `sudoku_engine.support.puzzle_generator.PuzzleGenerator`, `Difficulty`
+  - `sudoku_engine.model.puzzle.Puzzle`
+  - `sudoku_engine.results.solve_result.SolveLimits`, `SolveStatus`
+- Bốn tệp widget còn lại (`board_view.py`, `control_panel.py`, `number_pad.py`, `stats_panel.py`) chỉ import PySide6, không import engine.
+- Không tệp nào trong `sudoku_engine/` import `gui/`.
+
+Vì vậy chiều phụ thuộc thực tế là: **gói giao diện dùng gói hỗ trợ, gói mô hình bài toán và gói kết quả** (không import trực tiếp gói bộ giải hay gói chọn đỉnh; bộ giải được tạo qua `SolverFactory` của gói hỗ trợ).
+
+### 2.3. Chức năng đang có trên giao diện
+
+Bố cục: bên trái là bàn cờ; cột giữa có khung “Quá trình giải” và bảng nhập số; bên phải có bảng thống kê (ẩn/hiện bằng nút ☰) và bảng điều khiển.
+
+| Chức năng | Cách hoạt động |
+|---|---|
+| Bàn cờ khởi động | Hiển thị sẵn đề mẫu 30 ô cho sẵn của chương 2 (cùng đề trong `BoardView.__init__`) |
+| Chọn ô | Bấm chuột vào ô; hàng, cột, khối 3×3 và các ô cùng số được tô nền khác để dễ theo dõi |
+| Nhập số | Bấm nút số trên `NumberPad` hoặc gõ phím 1–9 khi bàn cờ đang có focus |
+| Xóa số | Nút “Xóa số” hoặc phím Backspace/Delete; chỉ xóa được ô người dùng tự nhập |
+| Ô cho sẵn | Không cho nhập đè |
+| Ô của bộ giải | Tô nền xanh nhạt (`#DDF2E1`), chữ xanh; không cho người dùng sửa |
+| Ô gợi ý | Tô nền vàng (`#FFF0B3`); không cho người dùng sửa |
+| Ô trùng số | Tô nền đỏ sẫm (`#862626`) ở mọi ô có số trùng trong hàng, cột hoặc khối 3×3 |
+| Nhập đề | Gõ chuỗi 81 ký tự (`0`–`9` và dấu `.`) vào ô “ĐỀ SUDOKU” rồi bấm “Nhập đề Sudoku”; sai độ dài/ký tự sẽ báo lỗi |
+| New Game | Đọc `data/puzzle_bank.txt` (nếu chưa có) rồi chọn ngẫu nhiên một đề trong toàn bộ layer 1–33 |
+| Chọn thuật toán | Ô chọn được nạp từ `SolverFactory.allKinds()`: 4 thuật toán |
+| Step | Mỗi lần bấm gọi `begin()` ở lần đầu rồi `step()` một lần; cập nhật bàn cờ và thống kê |
+| Auto | `QTimer` 300 ms gọi lặp `buoc_tiep_theo()` cho đến khi bộ giải kết thúc |
+| Pause | Dừng timer, giữ nguyên trạng thái giải hiện tại |
+| Reset | Dừng timer, xóa bộ giải, đưa bàn cờ về đề ban đầu, xóa thống kê và mở lại nút Step/Auto |
+| Kiểm tra kết quả | Báo nếu còn ô trống, nếu có số trùng hàng/cột/khối, hoặc chúc mừng nếu bàn cờ đủ 81 ô hợp lệ |
+| Gợi ý | Giải bàn cờ hiện tại bằng quay lui DSATUR (`SolverKind.DSATUR_BACKTRACKING`) rồi điền ô trống đầu tiên và tô vàng ô đó |
+| Độ khó | Chọn Dễ / Trung bình / Khó / Chuyên gia rồi bấm nút “Độ khó”; `PuzzleGenerator` sinh đề mới theo dải layer tương ứng |
+| Bảng thống kê | Nút ☰ ẩn/hiện; hiển thị trạng thái, số nút, số lần lùi, số ô đã tô, số lần chọn, số bước bắt buộc, số ngõ cụt, độ sâu tối đa |
+
+Các nhãn trong ô chọn thuật toán (theo `SolverFactory.displayName`): “Quay lui thường”, “Quay lui DSATUR”, “Tham lam thứ tự cố định”, “Tham lam DSATUR”.
+
+### 2.4. Luồng chạy chính trong mã
+
+```text
+MainWindow.__init__
+  → tạo BoardView, ControlPanel, NumberPad, StatsPanel
+  → nạp SolverFactory.allKinds() vào combo_thuat_toan
+  → nối tín hiệu các nút với phương thức của MainWindow
+
+Người dùng bấm Step lần đầu (hoặc Auto)
+  → buoc_tiep_theo()
+  → ghép 81 ô của BoardView thành chuỗi 81 ký tự
+  → Puzzle.fromString(chuoi_de)
+  → SolverFactory.create(loai)
+  → solver.begin(puzzle, SolveLimits.defaults())
+  → nếu solver.board() is None: báo “De Sudoku khong hop le!”
+  → solver.step()
+  → đọc solver.board().colorArray() đưa lại vào BoardView
+  → cập nhật tập solver_cells và StatsPanel
+
+Người dùng bấm Gợi ý
+  → goi_y_sudoku()
+  → tạo bộ giải DSATUR riêng, gọi solve(puzzle, SolveLimits.defaults())
+  → nếu SolveStatus.SOLVED: điền ô trống đầu tiên vào BoardView, đánh dấu hint_cells
+
+Người dùng bấm Độ khó
+  → tao_de_theo_do_kho()
+  → PuzzleBank.fromFile("data/puzzle_bank.txt") (đọc một lần rồi giữ lại)
+  → PuzzleGenerator(bank).generate(Difficulty tương ứng)
+  → đưa chuỗi đề mới lên BoardView, xóa bộ giải cũ và thống kê
+
+Người dùng bấm Reset
+  → reset_tat_ca()
+  → dừng timer, solver = None, xóa thống kê, board.reset_board()
+```
+
+Đường dẫn ngân hàng đề được tính từ vị trí tệp `gui/main.py`: `Path(__file__).resolve().parent.parent / "data" / "puzzle_bank.txt"`, nên không phụ thuộc thư mục đang đứng khi chạy.
+
+## 3. Khác biệt so với bản thiết kế cũ (`walkthrough-gui.md`)
+
+Bản thiết kế ngày 2026-12-06 được viết trước khi có mã. Bản thực tế đơn giản hơn ở phần trực quan hóa từng bước và bổ sung phần chơi Sudoku:
+
+| Hạng mục | Bản thiết kế cũ | Bản thực tế trong `gui/` |
+|---|---|---|
+| Lớp điều phối | `SudokuApp` | `MainWindow` |
+| Bảng phím số | Chưa có | Có `NumberPad` (1–9, Xóa số) |
+| `StepExplainer`, dòng lý do | Có | **Chưa có** |
+| Nhật ký sự kiện, bảng lần đoán | Có | **Chưa có** |
+| Công tắc “Tô màu thật”, “Bản đồ độ bão hòa” | Có | **Chưa có** |
+| Tốc độ tự chạy | Thanh trượt | Cố định 300 ms (`QTimer.setInterval(300)`) |
+| So sánh nhiều bộ giải trong giao diện | Có (dùng `BenchmarkRunner`, `QThread`) | **Chưa có** |
+| Nút “Giải ngay” | Có | **Chưa có** (chỉ có Step, Auto, Pause, Reset) |
+| Kiểm tra lời giải | Dùng `SolutionVerifier` | Kiểm tra trực tiếp trên bàn cờ (`BoardView.tim_o_trung`) và điều kiện đủ 81 ô; chưa gọi `SolutionVerifier` |
+| Gợi ý | Điền ô theo bộ chọn đỉnh | Giải bằng DSATUR rồi điền ô trống đầu tiên |
+| Tạo đề theo độ khó | Có trong thiết kế | Đã có, dùng `PuzzleGenerator` + `Difficulty` |
+| Chơi tay | Có trong thiết kế | Đã có: chọn ô, nhập/xóa số, tô đỏ ô trùng, kiểm tra kết quả |
+
+Vì vậy khi viết Chương 4 cần mô tả đúng bản thực tế: giao diện hiện có bàn cờ, nhập đề/New Game, bốn thuật toán, Step/Auto/Pause/Reset, thống kê, gợi ý, kiểm tra và sinh đề theo độ khó; **không** được ghi là đã có dòng lý do từng bước, bản đồ độ bão hòa, so sánh nhiều bộ giải hay `QThread` nếu chưa cài đặt.
+
+## 4. Đã sửa gì trong báo cáo
+
+Trong tab **Báo cáo đồ án cuối kì** của Google Doc, mục 3.1 đã được cập nhật:
+
+1. Câu cuối đoạn mô tả sáu gói:
+   - Cũ: “Gói giao diện là phần dự kiến, chưa cài đặt.”
+   - Mới: “Gói giao diện dựng cửa sổ chính gồm bàn cờ, bảng điều khiển, bảng nhập số và bảng thống kê; nó gọi gói hỗ trợ để nạp đề, tạo bộ giải và sinh đề, và đọc trạng thái, thống kê từ gói kết quả.”
+2. Câu chiều phụ thuộc:
+   - Cũ: “gói giao diện dùng gói bộ giải, gói mô hình và gói kết quả.”
+   - Mới: “gói giao diện dùng gói hỗ trợ, gói mô hình và gói kết quả.” (khớp với import thực tế của `gui/main.py`).
+
+Các đoạn vẫn giữ định dạng: `NORMAL_TEXT`, căn đều, 14 pt, giãn dòng 1,3. Mục 3.1 vẫn còn chỗ chèn Hình 3.1–3.3 và Bảng 3.1; chưa có hình/bảng thật.
+
+## 5. Đã sửa gì trong dữ liệu UML (`uml-engine`)
+
+`uml-engine/` là kho Git riêng (đang được `.gitignore` của kho chính bỏ qua). Đợt này cập nhật để trang UML khớp với mã hiện có:
+
+| Tệp | Thay đổi |
+|---|---|
+| `data/meta.json` | Thêm gói `gui` (màu `#ec4899`, tên “Giao diện đồ họa”); thêm chặng đọc 6 “Giao diện đồ họa”; cập nhật mô tả chặng 5; đổi tiêu đề thành “Thiết kế UML của dự án Sudoku (tô màu đồ thị)”; ngày cập nhật 2026-12-17 |
+| `data/classes_gui.json` | Tạo mới 5 lớp: `MainWindow`, `BoardView`, `ControlPanel`, `NumberPad`, `StatsPanel`; bước đọc 30–34 |
+| `data/classes_support.json` | Bổ sung 3 lớp còn thiếu trong mã: `Difficulty` (enum), `PuzzleBank`, `PuzzleGenerator`; bước đọc 27–29 |
+| `data/relations.json` | Thêm 16 quan hệ: 4 composition từ `MainWindow` tới 4 widget, các phụ thuộc của `MainWindow` vào `SolverFactory`/`Solver`/`PuzzleBank`/`PuzzleGenerator`/`Difficulty`/`Puzzle`/`SolveLimits`/`SolveStatus`, composition `PuzzleBank`–`Puzzle`, và 3 phụ thuộc của `PuzzleGenerator` |
+| `common.js` | Thêm `classes_gui` vào danh sách `FILES` và gộp vào `D.classes` |
+| `index.html`, `main.js` | Đổi tiêu đề trang thành “UML Dự án Sudoku”; tăng phiên bản tệp tĩnh lên `?v=20261217a` để trình duyệt không dùng bản đệm cũ |
+| `README.md` | Cập nhật mô tả dự án và bảng tệp |
+
+Kiểm tra dữ liệu sau khi sửa: 35 lớp (34 lớp có `read > 0` cùng thẻ `BasicTypes`), 55 quan hệ, 6 gói; mọi `from`/`to` của quan hệ đều trỏ tới lớp có thật; `read` của các lớp liên tiếp 1–34; `node --check` không báo lỗi cú pháp cho `common.js`, `diagram.js`, `main.js`.
+
+Lưu ý: trang UML hiện vẫn là **sơ đồ lớp** (thêm lớp giao diện), chưa có **sơ đồ gói** cho Hình 3.1. Muốn xem: chạy `py -m http.server 8000` trong `uml-engine/` rồi mở `http://localhost:8000`.
+
+## 6. Hướng dẫn chạy chương trình chính cho báo cáo
+
+### 6.1. Điều kiện
+
+- Hệ điều hành có màn hình đồ họa (Windows desktop; đây là ứng dụng PySide6, không phải web).
+- Python 3.13 (trên máy này là Python 3.13.5), lệnh `py` hoạt động.
+- Đã cài PySide6 6.9.2. Kiểm tra:
+
+```powershell
+py -c "import PySide6; print(PySide6.__version__)"
+```
+
+Nếu chưa cài:
+
+```powershell
+py -m pip install PySide6==6.9.2
+```
+
+- Tệp dữ liệu đề phải có tại `data/puzzle_bank.txt` (đang có, khoảng 884 KB, các layer 1–33). Tệp này chỉ được đọc khi bấm New Game hoặc nút Độ khó.
+
+### 6.2. Lệnh chạy
+
+Mở PowerShell, đứng tại thư mục gốc dự án rồi chạy:
+
+```powershell
+cd "D:\Sudoku final project graph theory"
+py -m gui.main
+```
+
+Phải dùng `py -m gui.main` từ thư mục gốc. Không nên chạy `py gui\main.py` trực tiếp vì khi đó Python đặt `gui/` làm thư mục tìm module đầu tiên, có thể không import được `gui.*` và `sudoku_engine.*`.
+
+Cửa sổ mở ra có tiêu đề **“Sudoku - Graph Coloring”**, kích thước ban đầu 1100×750, hiển thị sẵn đề mẫu 30 ô cho sẵn. Bảng thống kê ban đầu đang ẩn; bấm nút **☰** ở góc trên bên phải để hiện.
+
+### 6.3. Trình tự demo gợi ý (và ảnh cho Chương 4)
+
+1. **Ảnh giao diện chính:** mở chương trình, chụp cửa sổ mặc định (đề mẫu, bàn cờ bên trái, bảng điều khiển bên phải).
+2. **New Game:** bấm “NEW GAME” để nạp ngẫu nhiên một đề từ ngân hàng. Muốn dùng đề mẫu cố định thì bấm Reset (đưa về đề ban đầu) hoặc gõ lại chuỗi 81 ký tự vào ô “ĐỀ SUDOKU” rồi bấm “Nhập đề Sudoku”.
+3. **Chọn thuật toán:** mở ô “THUẬT TOÁN”, chọn một trong bốn mục:
+   - Quay lui thường
+   - Quay lui DSATUR
+   - Tham lam thứ tự cố định
+   - Tham lam DSATUR
+4. **Chạy từng bước:** bấm **Step** vài lần; các ô bộ giải điền chuyển nền xanh nhạt, số chữ xanh. Bấm **☰** để xem bảng thống kê thay đổi sau mỗi bước.
+5. **Tự chạy / tạm dừng:** bấm **Auto** để chạy tự động (300 ms/bước); bấm **Pause** để dừng giữa chừng; bấm **Step** để đi tiếp sau khi dừng, hoặc **Reset** để làm lại từ đề ban đầu.
+6. **Gợi ý:** bấm **Gợi ý** để chương trình giải bàn cờ hiện tại bằng quay lui DSATUR và điền ô trống đầu tiên (ô được tô vàng).
+7. **Kiểm tra kết quả:** khi bàn cờ còn ô trống sẽ báo chưa hoàn thành; khi đủ 81 ô mà có số trùng sẽ báo vị trí trùng (ô đỏ); nếu hợp lệ sẽ hiện hộp thoại chúc mừng.
+8. **Chơi tay:** chọn một ô trống, bấm số trên bảng phím hoặc gõ phím 1–9; bấm “Xóa số” hoặc Backspace để xóa. Thử nhập số sai để thấy ô trùng chuyển đỏ.
+9. **Sinh đề theo độ khó:** chọn “Dễ / Trung bình / Khó / Chuyên gia” ở ô “ĐỘ KHÓ”, bấm nút **Độ khó**; chương trình sinh đề mới từ ngân hàng và đặt lại bộ giải.
+
+### 6.4. Lỗi thường gặp
+
+| Hiện tượng | Nguyên nhân / cách sửa |
+|---|---|
+| `ModuleNotFoundError: No module named 'PySide6'` | Chưa cài PySide6; chạy `py -m pip install PySide6==6.9.2` |
+| `ModuleNotFoundError: No module named 'gui'` hoặc `'sudoku_engine'` | Đang đứng sai thư mục hoặc chạy `py gui\main.py`; hãy `cd` về thư mục gốc và chạy `py -m gui.main` |
+| Bấm New Game / Độ khó báo “Lỗi nạp đề” hoặc lỗi tạo đề | Thiếu hoặc sai `data/puzzle_bank.txt`, hoặc tệp không đúng định dạng `layer đề` |
+| Không thấy bảng thống kê | Bảng mặc định ẩn; bấm nút **☰** |
+| Bàn cờ không nhận phím số | Phải bấm chọn một ô trên bàn cờ trước; ô cho sẵn, ô bộ giải và ô gợi ý không cho nhập |
+
+### 6.5. Kiểm tra nhanh không cần hiện cửa sổ
+
+Để kiểm tra ngày cài đặt và import trước khi demo:
+
+```powershell
+cd "D:\Sudoku final project graph theory"
+py -c "import PySide6, gui.main; print(PySide6.__version__)"
+```
+
+Lệnh này chỉ in phiên bản, không mở cửa sổ.
+
+## 7. Kết quả chạy thử ngày 2026-12-17
+
+Trên máy hiện tại (Python 3.13.5, PySide6 6.9.2):
+
+- `py -c "import PySide6; print(PySide6.__version__)"` → `6.9.2`.
+- `py -c "import gui.main"` → không lỗi.
+- Chạy thử khởi động với `QT_QPA_PLATFORM=offscreen`: tạo được `MainWindow`, tiêu đề “Sudoku - Graph Coloring”, ô chọn thuật toán có 4 mục, ô chọn độ khó có 4 mục.
+- Chạy thử luồng giải bằng mã kiểm tra tạm (tự bấm thay người dùng, bỏ qua hộp thoại):
+  - Nạp New Game lấy đề có 38 ô cho sẵn (số ô ngẫu nhiên tùy lần chạy).
+  - Chọn “Quay lui DSATUR”, lặp `buoc_tiep_theo()` đến khi xong: bàn cờ đủ 81 ô, trạng thái “Đã hoàn tất”, 45 bước.
+  - Reset trả bàn cờ về đúng 38 ô cho sẵn ban đầu.
+  - Sinh đề mức Dễ: ra đề mới có 37 ô cho sẵn.
+- Trang UML: dữ liệu hợp lệ (35 lớp, 55 quan hệ, 6 gói); cú pháp JS qua `node --check`.
+
+Các con số ô cho sẵn/bước ở trên chỉ là kết quả một lần chạy thử với đề ngẫu nhiên, không dùng làm số liệu báo cáo. Số liệu báo cáo phải lấy từ `BenchmarkRunner` / kịch bản đo ở Chương 4.
+
+## 8. Việc còn lại
+
+- Chụp ảnh giao diện thật cho Chương 4: giao diện chính, đang giải từng bước, gợi ý, kiểm tra kết quả, bảng thống kê, tạo đề theo độ khó.
+- Viết Chương 4 theo đúng chức năng đã có; ghi rõ phần chưa có (dòng lý do, bản đồ bão hòa, so sánh nhiều bộ giải trong giao diện) vào hạn chế hoặc hướng phát triển.
+- Vẽ Hình 3.1 (sơ đồ gói) với 6 gói và cạnh phụ thuộc đúng: `gui → support, model, results`; `support → solvers, search, model, results`; `solvers → search, model, results`; `search → model`.
+- Thay các chỗ chèn Hình 3.1–3.7 và Bảng 3.1–3.5 của Chương 3; Bảng 3.1 thêm dòng giao diện (đã cài đặt).
+- Cập nhật `Walkthrough/walkthrough-gui.md` (đã ghi chú bản thực tế) và `Walkthrough/walkthrough-bao-cao.md` theo đợt này.
+- Commit các thay đổi ở kho chính (`Walkthrough/walkthrough-dong-bo-gui.md`, `walkthrough-bao-cao.md`, `walkthrough-gui.md`) và kho `uml-engine` khi bạn muốn.

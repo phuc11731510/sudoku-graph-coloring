@@ -1,6 +1,6 @@
 # Walkthrough: Báo cáo cuối kỳ
 
-Cập nhật: 2026-12-04. Trạng thái: **đã có sườn trong Google Doc; chưa viết nội dung**.
+Cập nhật: 2026-12-17. Trạng thái: **đã có sườn trong Google Doc; đang viết nội dung. Các mục 1.3, 1.4 và 3.1–3.7 đã có bản thảo; hình và bảng của chương 3 còn chỗ trống; mục 3.1 đã cập nhật theo giao diện PySide6 vừa kéo về.**
 
 ## 1. Tài liệu chung
 
@@ -64,9 +64,13 @@ Hình:
 - 2.1 Bàn Sudoku 9×9.
 - 2.2 Một phần đồ thị Sudoku.
 - 2.3 20 đỉnh kề của một ô.
-- 3.1 Kiến trúc các gói.
-- 3.2 Sơ đồ lớp Solver.
-- 3.3 Cây tìm kiếm quay lui.
+- 3.1 Kiến trúc gói.
+- 3.2 Luồng xử lý một lần giải.
+- 3.3 Sơ đồ lớp lõi.
+- 3.4 Ba tập màu của một ô.
+- 3.5 Minh họa cách chọn đỉnh của DSATUR.
+- 3.6 Cây tìm kiếm quay lui và dãy sự kiện.
+- 3.7 Lưu đồ bộ giải tham lam.
 - 4.1 Giao diện chính.
 - 4.2 Chế độ từng bước.
 - 4.3 Biểu đồ so sánh.
@@ -74,7 +78,11 @@ Hình:
 Bảng:
 
 - 2.1 Ánh xạ Sudoku sang đồ thị.
-- 3.1 So sánh các bộ chọn đỉnh.
+- 3.1 Trách nhiệm của các gói.
+- 3.2 Sáu yêu cầu của mô hình.
+- 3.3 So sánh thứ tự cố định và DSATUR.
+- 3.4 So sánh bộ giải tham lam và bộ giải quay lui.
+- 3.5 Các kiểm tra của SolutionVerifier.
 - 4.1 Tập đề thử.
 - 4.2 Kết quả backtracking.
 - 4.3 Kết quả greedy.
@@ -106,3 +114,4 @@ Bảng:
 - Nếu GUI mới là prototype, ghi rõ phần đã làm và đưa phần chưa làm vào hạn chế/hướng phát triển.
 - Mọi số liệu thực nghiệm phải lấy từ `BenchmarkRunner`, không tự bịa.
 - Khi sửa Google Doc, đọc lại `revisionId` trước khi ghi để tránh đè thay đổi của người khác.
+- Ngày 2026-12-17: gói `gui/` đã có mã thật từ commit `776ed41`; mục 3.1 đã bỏ câu “dự kiến, chưa cài đặt” và sửa chiều phụ thuộc của gói giao diện thành gói hỗ trợ, gói mô hình và gói kết quả. Bản mô tả thực tế và hướng dẫn chạy nằm ở `Walkthrough/walkthrough-dong-bo-gui.md`; Chương 4 cần viết theo đúng chức năng giao diện đang có (chưa có dòng lý do, bản đồ bão hòa, so sánh nhiều bộ giải).

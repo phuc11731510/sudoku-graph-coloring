@@ -1,6 +1,6 @@
 # Walkthrough: Giao diện đồ họa bằng PySide6
 
-Cập nhật: 2026-12-06. Trạng thái: **chưa cài đặt**. GUI viết được ngay vì chặng 4 (hai bộ giải) đã xong; một số tính năng cần thêm phần `support` hoặc lớp mới (xem mục 7 và 8). GUI sẽ có UML riêng sau.
+Cập nhật thiết kế: 2026-12-06. Ghi chú đồng bộ: 2026-12-17. Trạng thái: **đã có bản cài đặt đầu tiên trong `gui/` (commit `776ed41`); tài liệu này giữ vai trò bản thiết kế ban đầu**. Bản thực tế khác một số điểm (tên lớp, chưa có `StepExplainer`, bản đồ bão hòa, so sánh nhiều bộ giải); xem `Walkthrough/walkthrough-dong-bo-gui.md` để biết bản đang chạy và cách chạy chương trình.
 
 ## 1. Mục tiêu
 
