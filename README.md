@@ -10,5 +10,3 @@ py -m gui.main
 ```
 
 Không chạy `py gui\main.py` trực tiếp; hãy chạy `py -m gui.main` từ thư mục gốc để import được cả `gui` và `sudoku_engine`.
-
-Hướng dẫn chi tiết, kịch bản demo và các lỗi thường gặp: `Walkthrough/walkthrough-dong-bo-gui.md`.

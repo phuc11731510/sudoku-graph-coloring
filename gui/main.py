@@ -57,6 +57,12 @@ class MainWindow(QMainWindow):
             loai
             )
 
+        # Cap nhat o chon kieu pha hoa theo thuat toan dang chon
+        self.control_panel.combo_thuat_toan.currentIndexChanged.connect(
+            self.cap_nhat_tuy_chon_pha_hoa
+        )
+        self.cap_nhat_tuy_chon_pha_hoa()
+
         # Bang thong ke
         self.stats_panel = StatsPanel()
 
@@ -238,6 +244,17 @@ class MainWindow(QMainWindow):
         self.control_panel.btn_tao_de.clicked.connect(
             self.tao_de_theo_do_kho
         )
+
+    def cap_nhat_tuy_chon_pha_hoa(self, _chi_so=None):
+
+        # Chi DSATUR moi co luat pha hoa
+        loai = self.control_panel.combo_thuat_toan.currentData()
+        la_dsatur = loai in (
+            SolverKind.DSATUR_BACKTRACKING,
+            SolverKind.GREEDY_DSATUR
+        )
+
+        self.control_panel.khung_pha_hoa.setVisible(la_dsatur)
 
     def an_hien_thong_ke(self):
 
@@ -450,8 +467,11 @@ class MainWindow(QMainWindow):
                 # Lay thuat toan dang duoc chon
                 loai = self.control_panel.combo_thuat_toan.currentData()
 
+                # Lay kieu pha hoa (chi co tac dung voi DSATUR)
+                pha_hoa = self.control_panel.combo_pha_hoa.currentData()
+
                 # Tao bo giai
-                self.solver = SolverFactory.create(loai)
+                self.solver = SolverFactory.create(loai, pha_hoa)
 
                 # Bat dau giai
                 self.solver.begin(

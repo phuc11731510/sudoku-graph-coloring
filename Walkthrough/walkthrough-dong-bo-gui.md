@@ -1,6 +1,6 @@
 # Walkthrough: Đồng bộ giao diện PySide6 vào dự án
 
-Cập nhật: 2026-12-17. Trạng thái: **đã kéo commit `776ed41` (“Add Sudoku GUI”) từ `origin/main`, đã sửa mục 3.1 trong Google Doc, đã đồng bộ dữ liệu UML và đã chạy thử giao diện; chưa commit.**
+Cập nhật: 2026-12-17 (bổ sung chọn kiểu phá hòa cho DSATUR). Trạng thái: **đã kéo commit `776ed41` (“Add Sudoku GUI”) từ `origin/main`, đã sửa mục 3.1 trong Google Doc, đã đồng bộ dữ liệu UML, đã bổ sung chọn kiểu phá hòa và đã chạy thử giao diện.**
 
 Tài liệu này ghi lại đợt chỉnh sửa khi bạn của bạn thêm gói `gui/`, đồng thời là hướng dẫn chạy **chương trình chính** (`gui/main.py`) để dùng cho báo cáo và demo. Bản thiết kế ban đầu vẫn nằm ở `Walkthrough/walkthrough-gui.md`; khi hai tài liệu khác nhau thì bản thực tế trong `gui/` và tài liệu này đúng hơn.
 
@@ -51,10 +51,11 @@ Các tệp trong `gui/` chỉ import PySide6 và các phần của engine như s
   - `sudoku_engine.support.puzzle_generator.PuzzleGenerator`, `Difficulty`
   - `sudoku_engine.model.puzzle.Puzzle`
   - `sudoku_engine.results.solve_result.SolveLimits`, `SolveStatus`
-- Bốn tệp widget còn lại (`board_view.py`, `control_panel.py`, `number_pad.py`, `stats_panel.py`) chỉ import PySide6, không import engine.
+- `gui/control_panel.py` import thêm `sudoku_engine.search.vertex_selector.TieBreak` để gắn hai lựa chọn phá hòa vào `combo_pha_hoa`.
+- Ba tệp widget còn lại (`board_view.py`, `number_pad.py`, `stats_panel.py`) chỉ import PySide6, không import engine.
 - Không tệp nào trong `sudoku_engine/` import `gui/`.
 
-Vì vậy chiều phụ thuộc thực tế là: **gói giao diện dùng gói hỗ trợ, gói mô hình bài toán và gói kết quả** (không import trực tiếp gói bộ giải hay gói chọn đỉnh; bộ giải được tạo qua `SolverFactory` của gói hỗ trợ).
+Vì vậy chiều phụ thuộc thực tế là: **gói giao diện dùng gói hỗ trợ, gói chọn đỉnh, gói mô hình bài toán và gói kết quả** (không import trực tiếp gói bộ giải; bộ giải được tạo qua `SolverFactory` của gói hỗ trợ).
 
 ### 2.3. Chức năng đang có trên giao diện
 
@@ -73,6 +74,7 @@ Bố cục: bên trái là bàn cờ; cột giữa có khung “Quá trình gi�
 | Nhập đề | Gõ chuỗi 81 ký tự (`0`–`9` và dấu `.`) vào ô “ĐỀ SUDOKU” rồi bấm “Nhập đề Sudoku”; sai độ dài/ký tự sẽ báo lỗi |
 | New Game | Đọc `data/puzzle_bank.txt` (nếu chưa có) rồi chọn ngẫu nhiên một đề trong toàn bộ layer 1–33 |
 | Chọn thuật toán | Ô chọn được nạp từ `SolverFactory.allKinds()`: 4 thuật toán |
+| Kiểu phá hòa (DSATUR) | Khung “KIỂU PHÁ HÒA” tự hiện khi chọn thuật toán có DSATUR (Quay lui DSATUR hoặc Tham lam DSATUR) và tự ẩn với hai thuật toán còn lại; hai lựa chọn: “Chỉ số nhỏ nhất” (`TieBreak.LOWEST_INDEX`) và “Nhiều ô kề chưa tô nhất” (`TieBreak.MOST_UNCOLORED_NEIGHBORS`) |
 | Step | Mỗi lần bấm gọi `begin()` ở lần đầu rồi `step()` một lần; cập nhật bàn cờ và thống kê |
 | Auto | `QTimer` 300 ms gọi lặp `buoc_tiep_theo()` cho đến khi bộ giải kết thúc |
 | Pause | Dừng timer, giữ nguyên trạng thái giải hiện tại |
@@ -82,7 +84,7 @@ Bố cục: bên trái là bàn cờ; cột giữa có khung “Quá trình gi�
 | Độ khó | Chọn Dễ / Trung bình / Khó / Chuyên gia rồi bấm nút “Độ khó”; `PuzzleGenerator` sinh đề mới theo dải layer tương ứng |
 | Bảng thống kê | Nút ☰ ẩn/hiện; hiển thị trạng thái, số nút, số lần lùi, số ô đã tô, số lần chọn, số bước bắt buộc, số ngõ cụt, độ sâu tối đa |
 
-Các nhãn trong ô chọn thuật toán (theo `SolverFactory.displayName`): “Quay lui thường”, “Quay lui DSATUR”, “Tham lam thứ tự cố định”, “Tham lam DSATUR”.
+Các nhãn trong ô chọn thuật toán (theo `SolverFactory.displayName`): “Quay lui thường”, “Quay lui DSATUR”, “Tham lam thứ tự cố định”, “Tham lam DSATUR”. Hai lựa chọn trong ô “KIỂU PHÁ HÒA”: “Chỉ số nhỏ nhất” và “Nhiều ô kề chưa tô nhất”; lựa chọn này chỉ có tác dụng khi thuật toán là DSATUR.
 
 ### 2.4. Luồng chạy chính trong mã
 
@@ -90,13 +92,14 @@ Các nhãn trong ô chọn thuật toán (theo `SolverFactory.displayName`): “
 MainWindow.__init__
   → tạo BoardView, ControlPanel, NumberPad, StatsPanel
   → nạp SolverFactory.allKinds() vào combo_thuat_toan
+  → nối currentIndexChanged của combo_thuat_toan với cap_nhat_tuy_chon_pha_hoa để ẩn/hiện khung_pha_hoa
   → nối tín hiệu các nút với phương thức của MainWindow
 
 Người dùng bấm Step lần đầu (hoặc Auto)
   → buoc_tiep_theo()
   → ghép 81 ô của BoardView thành chuỗi 81 ký tự
   → Puzzle.fromString(chuoi_de)
-  → SolverFactory.create(loai)
+  → SolverFactory.create(loai, combo_pha_hoa.currentData())
   → solver.begin(puzzle, SolveLimits.defaults())
   → nếu solver.board() is None: báo “De Sudoku khong hop le!”
   → solver.step()
@@ -129,6 +132,7 @@ Bản thiết kế ngày 2026-12-06 được viết trước khi có mã. Bản 
 |---|---|---|
 | Lớp điều phối | `SudokuApp` | `MainWindow` |
 | Bảng phím số | Chưa có | Có `NumberPad` (1–9, Xóa số) |
+| Chọn kiểu phá hòa cho DSATUR | Chưa có | Đã có: khung “KIỂU PHÁ HÒA” tự ẩn/hiện theo thuật toán; hai kiểu `LOWEST_INDEX`, `MOST_UNCOLORED_NEIGHBORS` |
 | `StepExplainer`, dòng lý do | Có | **Chưa có** |
 | Nhật ký sự kiện, bảng lần đoán | Có | **Chưa có** |
 | Công tắc “Tô màu thật”, “Bản đồ độ bão hòa” | Có | **Chưa có** |
@@ -140,7 +144,7 @@ Bản thiết kế ngày 2026-12-06 được viết trước khi có mã. Bản 
 | Tạo đề theo độ khó | Có trong thiết kế | Đã có, dùng `PuzzleGenerator` + `Difficulty` |
 | Chơi tay | Có trong thiết kế | Đã có: chọn ô, nhập/xóa số, tô đỏ ô trùng, kiểm tra kết quả |
 
-Vì vậy khi viết Chương 4 cần mô tả đúng bản thực tế: giao diện hiện có bàn cờ, nhập đề/New Game, bốn thuật toán, Step/Auto/Pause/Reset, thống kê, gợi ý, kiểm tra và sinh đề theo độ khó; **không** được ghi là đã có dòng lý do từng bước, bản đồ độ bão hòa, so sánh nhiều bộ giải hay `QThread` nếu chưa cài đặt.
+Vì vậy khi viết Chương 4 cần mô tả đúng bản thực tế: giao diện hiện có bàn cờ, nhập đề/New Game, bốn thuật toán, chọn kiểu phá hòa cho DSATUR, Step/Auto/Pause/Reset, thống kê, gợi ý, kiểm tra và sinh đề theo độ khó; **không** được ghi là đã có dòng lý do từng bước, bản đồ độ bão hòa, so sánh nhiều bộ giải hay `QThread` nếu chưa cài đặt.
 
 ## 4. Đã sửa gì trong báo cáo
 
@@ -151,7 +155,7 @@ Trong tab **Báo cáo đồ án cuối kì** của Google Doc, mục 3.1 đã đ
    - Mới: “Gói giao diện dựng cửa sổ chính gồm bàn cờ, bảng điều khiển, bảng nhập số và bảng thống kê; nó gọi gói hỗ trợ để nạp đề, tạo bộ giải và sinh đề, và đọc trạng thái, thống kê từ gói kết quả.”
 2. Câu chiều phụ thuộc:
    - Cũ: “gói giao diện dùng gói bộ giải, gói mô hình và gói kết quả.”
-   - Mới: “gói giao diện dùng gói hỗ trợ, gói mô hình và gói kết quả.” (khớp với import thực tế của `gui/main.py`).
+   - Mới: “gói giao diện dùng gói hỗ trợ, gói chọn đỉnh, gói mô hình và gói kết quả.” (khớp với import thực tế của `gui/main.py` và `gui/control_panel.py`, sau khi thêm ô chọn kiểu phá hòa).
 
 Các đoạn vẫn giữ định dạng: `NORMAL_TEXT`, căn đều, 14 pt, giãn dòng 1,3. Mục 3.1 vẫn còn chỗ chèn Hình 3.1–3.3 và Bảng 3.1; chưa có hình/bảng thật.
 
@@ -162,14 +166,14 @@ Các đoạn vẫn giữ định dạng: `NORMAL_TEXT`, căn đều, 14 pt, giã
 | Tệp | Thay đổi |
 |---|---|
 | `data/meta.json` | Thêm gói `gui` (màu `#ec4899`, tên “Giao diện đồ họa”); thêm chặng đọc 6 “Giao diện đồ họa”; cập nhật mô tả chặng 5; đổi tiêu đề thành “Thiết kế UML của dự án Sudoku (tô màu đồ thị)”; ngày cập nhật 2026-12-17 |
-| `data/classes_gui.json` | Tạo mới 5 lớp: `MainWindow`, `BoardView`, `ControlPanel`, `NumberPad`, `StatsPanel`; bước đọc 30–34 |
+| `data/classes_gui.json` | Tạo mới 5 lớp: `MainWindow`, `BoardView`, `ControlPanel`, `NumberPad`, `StatsPanel`; bước đọc 30–34; bổ sung `ControlPanel.khung_pha_hoa`, `ControlPanel.combo_pha_hoa` và `MainWindow.cap_nhat_tuy_chon_pha_hoa` |
 | `data/classes_support.json` | Bổ sung 3 lớp còn thiếu trong mã: `Difficulty` (enum), `PuzzleBank`, `PuzzleGenerator`; bước đọc 27–29 |
-| `data/relations.json` | Thêm 16 quan hệ: 4 composition từ `MainWindow` tới 4 widget, các phụ thuộc của `MainWindow` vào `SolverFactory`/`Solver`/`PuzzleBank`/`PuzzleGenerator`/`Difficulty`/`Puzzle`/`SolveLimits`/`SolveStatus`, composition `PuzzleBank`–`Puzzle`, và 3 phụ thuộc của `PuzzleGenerator` |
+| `data/relations.json` | Thêm 17 quan hệ: 4 composition từ `MainWindow` tới 4 widget, các phụ thuộc của `MainWindow` vào `SolverFactory`/`Solver`/`PuzzleBank`/`PuzzleGenerator`/`Difficulty`/`Puzzle`/`SolveLimits`/`SolveStatus`, composition `PuzzleBank`–`Puzzle`, 3 phụ thuộc của `PuzzleGenerator`, và phụ thuộc `ControlPanel`–`TieBreak` |
 | `common.js` | Thêm `classes_gui` vào danh sách `FILES` và gộp vào `D.classes` |
 | `index.html`, `main.js` | Đổi tiêu đề trang thành “UML Dự án Sudoku”; tăng phiên bản tệp tĩnh lên `?v=20261217a` để trình duyệt không dùng bản đệm cũ |
 | `README.md` | Cập nhật mô tả dự án và bảng tệp |
 
-Kiểm tra dữ liệu sau khi sửa: 35 lớp (34 lớp có `read > 0` cùng thẻ `BasicTypes`), 55 quan hệ, 6 gói; mọi `from`/`to` của quan hệ đều trỏ tới lớp có thật; `read` của các lớp liên tiếp 1–34; `node --check` không báo lỗi cú pháp cho `common.js`, `diagram.js`, `main.js`.
+Kiểm tra dữ liệu sau khi sửa: 35 lớp (34 lớp có `read > 0` cùng thẻ `BasicTypes`), 56 quan hệ, 6 gói; mọi `from`/`to` của quan hệ đều trỏ tới lớp có thật; `read` của các lớp liên tiếp 1–34; `node --check` không báo lỗi cú pháp cho `common.js`, `diagram.js`, `main.js`.
 
 Lưu ý: trang UML hiện vẫn là **sơ đồ lớp** (thêm lớp giao diện), chưa có **sơ đồ gói** cho Hình 3.1. Muốn xem: chạy `py -m http.server 8000` trong `uml-engine/` rồi mở `http://localhost:8000`.
 
@@ -215,6 +219,8 @@ Cửa sổ mở ra có tiêu đề **“Sudoku - Graph Coloring”**, kích thư
    - Quay lui DSATUR
    - Tham lam thứ tự cố định
    - Tham lam DSATUR
+
+   Khi chọn “Quay lui DSATUR” hoặc “Tham lam DSATUR”, ô “KIỂU PHÁ HÒA” tự hiện ngay dưới ô “THUẬT TOÁN”; với hai thuật toán còn lại ô này tự ẩn. Có thể chọn “Chỉ số nhỏ nhất” hoặc “Nhiều ô kề chưa tô nhất” trước khi bấm Step/Auto.
 4. **Chạy từng bước:** bấm **Step** vài lần; các ô bộ giải điền chuyển nền xanh nhạt, số chữ xanh. Bấm **☰** để xem bảng thống kê thay đổi sau mỗi bước.
 5. **Tự chạy / tạm dừng:** bấm **Auto** để chạy tự động (300 ms/bước); bấm **Pause** để dừng giữa chừng; bấm **Step** để đi tiếp sau khi dừng, hoặc **Reset** để làm lại từ đề ban đầu.
 6. **Gợi ý:** bấm **Gợi ý** để chương trình giải bàn cờ hiện tại bằng quay lui DSATUR và điền ô trống đầu tiên (ô được tô vàng).
@@ -255,7 +261,8 @@ Trên máy hiện tại (Python 3.13.5, PySide6 6.9.2):
   - Chọn “Quay lui DSATUR”, lặp `buoc_tiep_theo()` đến khi xong: bàn cờ đủ 81 ô, trạng thái “Đã hoàn tất”, 45 bước.
   - Reset trả bàn cờ về đúng 38 ô cho sẵn ban đầu.
   - Sinh đề mức Dễ: ra đề mới có 37 ô cho sẵn.
-- Trang UML: dữ liệu hợp lệ (35 lớp, 55 quan hệ, 6 gói); cú pháp JS qua `node --check`.
+- Kiểm tra ẩn/hiện và truyền kiểu phá hòa (offscreen): `PLAIN_BACKTRACKING` và `GREEDY_FIXED_ORDER` ẩn khung; `DSATUR_BACKTRACKING` và `GREEDY_DSATUR` hiện khung; chọn “Nhiều ô kề chưa tô nhất” rồi Step cho `selector.tieBreak is TieBreak.MOST_UNCOLORED_NEIGHBORS` ở cả hai bộ giải DSATUR; Quay lui thường vẫn dùng `FirstUncoloredSelector`.
+- Trang UML: dữ liệu hợp lệ (35 lớp, 56 quan hệ, 6 gói); cú pháp JS qua `node --check`.
 
 Các con số ô cho sẵn/bước ở trên chỉ là kết quả một lần chạy thử với đề ngẫu nhiên, không dùng làm số liệu báo cáo. Số liệu báo cáo phải lấy từ `BenchmarkRunner` / kịch bản đo ở Chương 4.
 

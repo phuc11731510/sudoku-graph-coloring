@@ -6,6 +6,8 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt
 
+from sudoku_engine.search.vertex_selector import TieBreak
+
 
 class ControlPanel(QScrollArea):
     def __init__(self):
@@ -98,6 +100,36 @@ class ControlPanel(QScrollArea):
             "Chưa kết nối thuật toán"
         )
         layout.addWidget(self.combo_thuat_toan)
+
+        # ==========================
+        # CHON KIEU PHA HOA (DSATUR)
+        # ==========================
+
+        self.khung_pha_hoa = QWidget()
+        layout_pha_hoa = QVBoxLayout(self.khung_pha_hoa)
+        layout_pha_hoa.setContentsMargins(0, 0, 0, 0)
+        layout_pha_hoa.setSpacing(10)
+
+        nhan_pha_hoa = QLabel("KIỂU PHÁ HÒA")
+        nhan_pha_hoa.setObjectName("section")
+        layout_pha_hoa.addWidget(nhan_pha_hoa)
+
+        self.combo_pha_hoa = QComboBox()
+        self.combo_pha_hoa.addItem(
+            "Chỉ số nhỏ nhất",
+            TieBreak.LOWEST_INDEX
+        )
+        self.combo_pha_hoa.addItem(
+            "Nhiều ô kề chưa tô nhất",
+            TieBreak.MOST_UNCOLORED_NEIGHBORS
+        )
+        layout_pha_hoa.addWidget(self.combo_pha_hoa)
+
+        layout.addWidget(self.khung_pha_hoa)
+
+        # Mac dinh an; chi hien khi chon thuat toan DSATUR
+        self.khung_pha_hoa.setVisible(False)
+
         # Hoan tat noi dung cua khu vuc cuon
         layout.addStretch()
 
