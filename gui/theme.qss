@@ -432,6 +432,11 @@ QPushButton#halfstep:pressed:enabled {
     background-color: #C7D2FE;
 }
 
+QPushButton#halfstep[cho_chot="true"] {
+    background-color: #E0E7FF;
+    color: #3730A3;
+}
+
 QPushButton#step {
     background-color: #EFF6FF;
     color: #1D4ED8;
@@ -622,30 +627,31 @@ QCheckBox#candidateSwitch::indicator:checked:hover {
     image: url(@ASSETS@/switch_on_hover.svg);
 }
 
-/* ----- Vien focus ban phim ro rang ----- */
+/* ----- Vien focus ban phim ro rang (chi hien khi focus bang Tab/phim tat) ----- */
 
-QPushButton#menuButton:focus,
-QPushButton#load:focus,
-QPushButton#halfstep:focus,
-QPushButton#step:focus,
-QPushButton#auto:focus,
-QPushButton#pause:focus,
-QPushButton#reset:focus,
-QPushButton#finish:focus,
-QPushButton#check:focus,
-QPushButton#number:focus,
-QPushButton#erase:focus,
-QPushButton#traceNav:focus,
-QPushButton#dialogButtonSecondary:focus {
+QPushButton#menuButton[focus_bang_phim="true"],
+QPushButton#load[focus_bang_phim="true"],
+QPushButton#halfstep[focus_bang_phim="true"],
+QPushButton#step[focus_bang_phim="true"],
+QPushButton#auto[focus_bang_phim="true"],
+QPushButton#pause[focus_bang_phim="true"],
+QPushButton#reset[focus_bang_phim="true"],
+QPushButton#finish[focus_bang_phim="true"],
+QPushButton#check[focus_bang_phim="true"],
+QPushButton#number[focus_bang_phim="true"],
+QPushButton#erase[focus_bang_phim="true"],
+QPushButton#traceNav[focus_bang_phim="true"],
+QPushButton#dialogButtonSecondary[focus_bang_phim="true"] {
     border: 2px solid #2563EB;
     outline: none;
 }
 
-QPushButton#dialogButton:focus {
+QPushButton#dialogButton[focus_bang_phim="true"] {
     border: 2px solid #1E3A8A;
+    outline: none;
 }
 
-QCheckBox#candidateSwitch:focus {
+QCheckBox#candidateSwitch[focus_bang_phim="true"] {
     background-color: #EFF6FF;
     border-radius: 12px;
 }

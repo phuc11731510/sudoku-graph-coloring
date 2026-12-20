@@ -23,7 +23,12 @@ from gui.solver_trace import (
     ung_vien_tai_o,
 )
 from gui.dialogs import ThongBaoDialog
-from gui.theme import nap_icon, nap_theme
+from gui.theme import (
+    FocusBangPhimFilter,
+    cai_focus_bang_phim,
+    nap_icon,
+    nap_theme,
+)
 
 from sudoku_engine.support.puzzle_bank import PuzzleBank
 from sudoku_engine.support.solver_factory import (
@@ -334,6 +339,8 @@ class MainWindow(QMainWindow):
         self.board.hien_ung_vien = self.control_panel.chk_ung_vien.isChecked()
 
         self._dat_thu_tu_tab()
+        self._bo_loc_focus = FocusBangPhimFilter(self)
+        cai_focus_bang_phim(self, self._bo_loc_focus)
         self._cap_nhat_nut_dieu_khien()
         self.board.setFocus()
 
@@ -416,9 +423,22 @@ class MainWindow(QMainWindow):
 
         self.control_panel.btn_nua_buoc.setEnabled(
             not dang_tu_dong
-            and not co_buoc_cho
             and not dang_xem_lai
             and not da_ket_thuc
+        )
+        gia_tri_cho_chot = "true" if co_buoc_cho else "false"
+        if self.control_panel.btn_nua_buoc.property("cho_chot") != gia_tri_cho_chot:
+            self.control_panel.btn_nua_buoc.setProperty(
+                "cho_chot", gia_tri_cho_chot
+            )
+            style_half = self.control_panel.btn_nua_buoc.style()
+            style_half.unpolish(self.control_panel.btn_nua_buoc)
+            style_half.polish(self.control_panel.btn_nua_buoc)
+        self.control_panel.btn_nua_buoc.setToolTip(
+            "Bấm lần nữa để thực hiện bước đang xem trước."
+            if co_buoc_cho
+            else "Xem trước ô sẽ chọn, màu sẽ tô/gỡ và lý do (nửa bước). "
+            "Bấm Nửa bước lần nữa hoặc Step để thực hiện."
         )
         self.control_panel.btn_step.setEnabled(
             not dang_tu_dong and co_the_tien
@@ -1093,6 +1113,10 @@ class MainWindow(QMainWindow):
                 "Đang xem trước",
             )
         self._cap_nhat_nut_dieu_khien()
+        self.statusBar().showMessage(
+            "Đang xem trước — bấm Nửa bước lần nữa hoặc Step để thực hiện.",
+            5000,
+        )
 
     def _hien_thong_bao_ket_thuc(self):
         if self.solver is None:
@@ -1129,11 +1153,14 @@ class MainWindow(QMainWindow):
             self._hien_thong_bao_ket_thuc()
 
     def nua_buoc(self):
-        """Chuẩn bị (xem trước) bước sắp tới nhưng chưa tô vào bàn cờ."""
+        """Nửa bước: lần 1 xem trước, lần 2 chốt bước đang xem trước."""
         try:
-            if self.timer.isActive() or self.buoc_cho is not None:
+            if self.timer.isActive():
                 return
             if self._dang_xem_lich_su() or self._da_ket_thuc_hien_tai():
+                return
+            if self.buoc_cho is not None:
+                self._hoan_tat_buoc_cho()
                 return
             if not self._dam_bao_solver():
                 return

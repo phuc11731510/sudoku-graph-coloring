@@ -3,7 +3,12 @@ from PySide6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 )
 
-from gui.theme import nap_icon, nap_theme
+from gui.theme import (
+    FocusBangPhimFilter,
+    cai_focus_bang_phim,
+    nap_icon,
+    nap_theme,
+)
 
 
 _BIEU_TUONG = {
@@ -90,6 +95,9 @@ class ThongBaoDialog(QDialog):
         btn_dong.clicked.connect(self.accept)
         hang_nut.addWidget(btn_dong)
         layout.addLayout(hang_nut)
+
+        self._bo_loc_focus = FocusBangPhimFilter(self)
+        cai_focus_bang_phim(self, self._bo_loc_focus)
 
     @staticmethod
     def xac_nhan(
