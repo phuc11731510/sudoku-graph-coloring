@@ -62,6 +62,43 @@ class BoardView(QWidget):
         # Con tro chuot
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
+    def _tinh_ung_vien(self):
+        # Ma tran 9x9: o trong -> tuple mau ung vien; o da dien -> ()
+        hang_da_dung = [0] * 9
+        cot_da_dung = [0] * 9
+        khoi_da_dung = [0] * 9
+
+        for i in range(9):
+            for j in range(9):
+                gia_tri = self.board[i][j]
+                if gia_tri == 0:
+                    continue
+                bit = 1 << gia_tri
+                hang_da_dung[i] |= bit
+                cot_da_dung[j] |= bit
+                khoi_da_dung[(i // 3) * 3 + j // 3] |= bit
+
+        tat_ca_mau = (1 << 10) - 2  # bit 1..9
+        ung_vien = [[()] * 9 for _ in range(9)]
+
+        for i in range(9):
+            for j in range(9):
+                if self.board[i][j] != 0:
+                    continue
+                da_dung = (
+                    hang_da_dung[i]
+                    | cot_da_dung[j]
+                    | khoi_da_dung[(i // 3) * 3 + j // 3]
+                )
+                con_lai = tat_ca_mau & ~da_dung
+                if con_lai:
+                    ung_vien[i][j] = tuple(
+                        so for so in range(1, 10)
+                        if con_lai & (1 << so)
+                    )
+
+        return ung_vien
+
     def paintEvent(self, event):
         painter = QPainter(self)
 
@@ -209,6 +246,40 @@ class BoardView(QWidget):
                     Qt.AlignmentFlag.AlignCenter,
                     str(gia_tri)
                 )
+
+        # Ve cac so ung vien trong cac o trong
+        ung_vien = self._tinh_ung_vien()
+        phong_chu_ung_vien = max(7, int(o * 0.19))
+        font_ung_vien = QFont("Arial", phong_chu_ung_vien)
+        painter.setFont(font_ung_vien)
+        painter.setPen(QColor("#5A6478"))
+
+        le = o * 0.06
+        kich_thuoc_con = (o - 2 * le) / 3
+
+        for i in range(9):
+            for j in range(9):
+                cac_so = ung_vien[i][j]
+                if not cac_so:
+                    continue
+
+                goc_x = x + j * o + le
+                goc_y = y + i * o + le
+
+                for so in cac_so:
+                    hang_con = (so - 1) // 3
+                    cot_con = (so - 1) % 3
+                    o_con = QRectF(
+                        goc_x + cot_con * kich_thuoc_con,
+                        goc_y + hang_con * kich_thuoc_con,
+                        kich_thuoc_con,
+                        kich_thuoc_con
+                    )
+                    painter.drawText(
+                        o_con,
+                        Qt.AlignmentFlag.AlignCenter,
+                        str(so)
+                    )
 
         # Ve duong ke ban co
         for i in range(10):
