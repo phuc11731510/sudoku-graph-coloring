@@ -308,17 +308,44 @@ Các con số ô cho sẵn/bước ở trên chỉ là kết quả chạy thử 
 - Cập nhật `Walkthrough/walkthrough-gui.md` (đã ghi chú bản thực tế) và `Walkthrough/walkthrough-bao-cao.md` theo đợt này.
 - Commit các thay đổi ở kho chính và kho `uml-engine` khi bạn muốn.
 
-## 9. Ghi chú để xét sau (chưa sửa)
+## 9. Các cải thiện giao diện chưa làm (backlog)
 
-Theo yêu cầu, các điểm sau được ghi lại, **chưa thay đổi mã** trong đợt 2026-12-20:
+Cập nhật: 2026-12-20. Từ đợt này trở đi, mọi gợi ý cải thiện giao diện chưa thực hiện đều được ghi vào đây; khi làm xong thì đánh dấu ☑ kèm ngày/commit.
 
-- **Độ tương phản ô lỗi:** ô trùng số đang có nền đỏ sẫm `#862626` nhưng chữ vẫn màu tối; xét đổi chữ trắng cho ô nằm trong `tim_o_trung()`.
-- **Phân biệt ô người dùng và ô cho sẵn:** hiện cả hai cùng nền màu theo chữ số và cùng chữ đậm; xét cho ô người dùng màu chữ hoặc nền khác nhẹ.
-- **Các phần thiết kế chưa cài đặt**, cần xét sau; nếu chưa làm thì Chương 4 ghi là hạn chế/hướng phát triển:
-  - dòng lý do từng bước và `StepExplainer`;
-  - bảng các lần đoán đang mở;
-  - công tắc “Tô màu thật” và “Bản đồ độ bão hòa”;
-  - thanh tốc độ Auto;
-  - chức năng so sánh nhiều bộ giải bằng `BenchmarkRunner`;
-  - dùng `SolutionVerifier` cho nút “Kiểm tra kết quả” (hiện đang dùng `BoardView.tim_o_trung`).
-- **Nhãn tiếng Anh:** theo yêu cầu, giữ nguyên các nhãn đang tiếng Anh (`NEW GAME`, `Step`, `Auto`, `Pause`, `Reset` và tiêu đề “Sudoku - Graph Coloring”); chỉ sửa các chuỗi tiếng Việt thiếu dấu.
+### 9.1. Hiển thị và trải nghiệm cơ bản
+
+- ☐ **Tương phản ô lỗi:** ô trùng số đang có nền đỏ sẫm `#862626` nhưng chữ vẫn tối; xét đổi chữ trắng cho ô nằm trong `tim_o_trung()`.
+- ☐ **Phân biệt ô người dùng và ô cho sẵn:** hiện cả hai cùng nền màu theo chữ số và cùng chữ đậm; xét cho ô người dùng màu chữ hoặc nền khác nhẹ.
+- ☐ **Tô sáng ô đang chọn** ngay cả khi ô đó là ô bộ giải hoặc ô gợi ý (hiện màu nền ghi đè màu chọn).
+- ☐ **Câu trạng thái kết thúc ngắn trên `statusBar()`** sau khi giải xong/kẹt/vô nghiệm, để người xem không bỏ lỡ hộp thoại.
+- ☐ **Lịch sử/hoàn tác nước người dùng nhập** và xác nhận trước khi Reset/Đề mới nếu bàn cờ đã bị sửa.
+
+### 9.2. Tăng giá trị minh họa thuật toán
+
+- ☐ **Hiển thị sự kiện gần nhất sau mỗi bước:** dùng `StepEvent` trả về từ `solver.step()` (`ASSIGN`, `UNASSIGN`, `SOLUTION_FOUND`, `FINISHED`).
+- ☐ **Thanh tốc độ Auto:** `QSlider`/`QSpinBox` nối với `timer.setInterval(...)` (ví dụ 50–1000 ms).
+- ☐ **Dòng lý do từng bước và `StepExplainer`:** suy ra lý do từ API công khai, không sửa engine (thiết kế ở `walkthrough-gui.md` mục 6.4–6.5).
+- ☐ **Bảng các lần đoán đang mở** trong `StatsPanel` (ngăn xếp dựng từ `ASSIGN`/`UNASSIGN`; thiết kế ở `walkthrough-gui.md` mục 6.6).
+- ☐ **Công tắc “Tô màu thật”** để tô 9 chữ số bằng 9 màu phân biệt rõ.
+- ☐ **Công tắc “Bản đồ độ bão hòa”** để tô nền theo `board.saturation(v)` và hiện ứng viên còn lại.
+- ☐ **Hiển thị thời gian chạy** (`elapsedNanos`/ms) sau khi giải xong bằng `solve()` nếu cần cho phần so sánh.
+
+### 9.3. Chức năng lớn hơn
+
+- ☐ **So sánh nhiều bộ giải trong giao diện** bằng `BenchmarkRunner` (có thể dùng `QThread`).
+- ☐ **Chạy `solve()` cho Gợi ý trong luồng riêng** (`QThread`) nếu đề khó làm treo cửa sổ.
+- ☐ **Dùng `SolutionVerifier` cho nút “Kiểm tra kết quả”** thay cho `BoardView.tim_o_trung`; hiển thị mã lỗi/vị trí ô sai nếu có.
+
+### 9.4. Dọn mã, kiểm thử và tài liệu
+
+- ☐ **Tách `gui/main.py`** thành các nhóm phương thức ngắn hơn (trạng thái giải, nạp đề, tương tác bàn cờ, kiểm tra).
+- ☐ **Gom CSS lặp** trong `control_panel.py`/`stats_panel.py` về một chỗ hoặc đặt tên object style rõ hơn.
+- ☐ **Gắn dữ liệu `Difficulty` trực tiếp vào `combo_do_kho`** thay cho danh sách ánh xạ theo chỉ số trong `main.py`.
+- ☐ **Thêm script kiểm thử GUI headless** cố định trong repo cho các trạng thái nút/khóa thao tác.
+- ☐ **Chụp ảnh giao diện thật cho Chương 4** (giao diện chính, đang giải, gợi ý, kiểm tra, bảng thống kê, tạo đề).
+- ☐ **Cập nhật Walkthrough và `uml-engine/data/classes_gui.json`** mỗi khi thêm lớp/phương thức mới.
+
+### 9.5. Quy ước giữ nguyên
+
+- **Nhãn tiếng Anh:** theo yêu cầu, giữ nguyên `NEW GAME`, `Step`, `Auto`, `Pause`, `Reset` và tiêu đề “Sudoku - Graph Coloring”; chỉ sửa các chuỗi tiếng Việt thiếu dấu.
+- **Không sửa engine** khi thêm phần minh họa giao diện nếu API công khai đã đủ dùng; nếu buộc phải sửa engine thì ghi rõ lý do và cập nhật tài liệu/UML.
