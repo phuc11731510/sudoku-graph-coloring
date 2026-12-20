@@ -229,12 +229,18 @@ class ControlPanel(QScrollArea):
         self.btn_auto = QPushButton("Auto")
         self.btn_pause = QPushButton("Pause")
         self.btn_reset = QPushButton("Reset")
+        self.btn_giai_toi_cuoi = QPushButton("Giải tới cuối")
+        self.btn_giai_toi_cuoi.setToolTip(
+            "Chạy bộ giải đang chọn từ đầu đến cuối ngay lập tức "
+            "và mở bảng thống kê kết quả."
+        )
         self.btn_kiem_tra = QPushButton("Kiểm tra kết quả")
 
         self.btn_step.setObjectName("step")
         self.btn_auto.setObjectName("auto")
         self.btn_pause.setObjectName("pause")
         self.btn_reset.setObjectName("reset")
+        self.btn_giai_toi_cuoi.setObjectName("finish")
         self.btn_kiem_tra.setObjectName("check")
 
         self.btn_step.setEnabled(True)
@@ -245,6 +251,7 @@ class ControlPanel(QScrollArea):
         layout_qua_trinh.addWidget(self.btn_auto)
         layout_qua_trinh.addWidget(self.btn_pause)
         layout_qua_trinh.addWidget(self.btn_reset)
+        layout_qua_trinh.addWidget(self.btn_giai_toi_cuoi)
         layout_qua_trinh.addWidget(self.btn_kiem_tra)
 
         return process_panel

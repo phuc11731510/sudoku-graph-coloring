@@ -1,7 +1,10 @@
 
 from PySide6.QtWidgets import QWidget
 from PySide6.QtGui import QPainter, QPen, QColor, QFont, QBrush
-from PySide6.QtCore import Qt, QRectF
+from PySide6.QtCore import Qt, QRectF, Signal
+
+# Tỉ lệ cạnh bàn cờ so với cạnh ngắn của vùng vẽ (dùng chung cho vẽ và bắt chuột)
+TY_LE_BAN_CO = 0.92
 
 # Bang mau giao dien ban co (tap trung mot cho de de chinh)
 MAU_NGOAI = "#FFFFFF"
@@ -25,9 +28,18 @@ MAU_UNG_VIEN_TRUNG = "#FFE8A3"
 MAU_CHU_UNG_VIEN_TRUNG = "#92400E"
 MAU_LUOI_MANH = "#D7DFEB"
 MAU_LUOI_DAM = "#334155"
+MAU_VIEN_VUA_TO = "#059669"
+MAU_VIEN_VUA_GO = "#DC2626"
+MAU_BONG_GO = "#DC2626"
+MAU_CHAM_DOAN = "#F59E0B"
 
 
 class BoardView(QWidget):
+    # Tín hiệu chuyển thao tác nhập/xóa/lệnh cho MainWindow xử lý tập trung
+    yeuCauNhapSo = Signal(int)
+    yeuCauXoa = Signal()
+    yeuCauLenh = Signal(str)
+
     def __init__(self):
         super().__init__()
 
@@ -59,6 +71,12 @@ class BoardView(QWidget):
 
         # Cac o do nguoi dung nhap
         self.user_cells = set()
+
+        # O vua thay doi o buoc gan nhat: ("assign"/"unassign", hang, cot, mau)
+        self.last_change = None
+
+        # Cac o dang la khung doan tren duong di hien tai (ve cham vang nho)
+        self.guess_cells = set()
 
         # Cho phep nhan phim tren ban co
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -120,7 +138,7 @@ class BoardView(QWidget):
         painter.fillRect(self.rect(), QColor(MAU_NGOAI))
 
         # Tinh kich thuoc ban co
-        kich_thuoc = min(self.width(), self.height()) * 0.90
+        kich_thuoc = min(self.width(), self.height()) * TY_LE_BAN_CO
         o = kich_thuoc / 9
         x = (self.width() - kich_thuoc) / 2
         y = (self.height() - kich_thuoc) / 2
@@ -237,6 +255,29 @@ class BoardView(QWidget):
                     str(gia_tri)
                 )
 
+        # Cham vang nho o goc tren-phai cac o dang la khung doan
+        if self.guess_cells:
+            ban_kinh = max(2.0, o * 0.055)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(MAU_CHAM_DOAN))
+            for i in range(9):
+                for j in range(9):
+                    if (i, j) not in self.guess_cells:
+                        continue
+                    if self.board[i][j] == 0:
+                        continue
+                    tam_x = x + (j + 1) * o - o * 0.17
+                    tam_y = y + i * o + o * 0.17
+                    painter.drawEllipse(
+                        QRectF(
+                            tam_x - ban_kinh,
+                            tam_y - ban_kinh,
+                            2 * ban_kinh,
+                            2 * ban_kinh,
+                        )
+                    )
+            painter.setBrush(QBrush(Qt.BrushStyle.NoBrush))
+
         # Ve cac so ung vien trong cac o trong (chi khi bat)
         if self.hien_ung_vien:
             if ung_vien is None:
@@ -320,18 +361,55 @@ class BoardView(QWidget):
                 int(x + i * o), int(y + kich_thuoc)
             )
 
+        # Danh dau o vua thay doi o buoc gan nhat (tach khoi o dang chon)
+        if self.last_change is not None:
+            loai_doi, hang_doi, cot_doi, mau_doi = self.last_change
+            o_doi = QRectF(x + cot_doi * o, y + hang_doi * o, o, o)
+            if loai_doi == "assign":
+                pen = QPen(QColor(MAU_VIEN_VUA_TO), 2.5)
+                pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+            else:
+                pen = QPen(QColor(MAU_VIEN_VUA_GO), 2.2)
+                pen.setStyle(Qt.PenStyle.DashLine)
+                pen.setDashPattern([3.0, 2.0])
+                # Bong so vua bi go (chi ve khi khong bat luoi ung vien)
+                if (
+                    self.board[hang_doi][cot_doi] == 0
+                    and not self.hien_ung_vien
+                ):
+                    font_bong = QFont("Segoe UI", max(13, int(o * 0.40)))
+                    font_bong.setWeight(QFont.Weight.DemiBold)
+                    painter.setFont(font_bong)
+                    mau_bong = QColor(MAU_BONG_GO)
+                    mau_bong.setAlpha(90)
+                    painter.setPen(mau_bong)
+                    painter.drawText(
+                        o_doi,
+                        Qt.AlignmentFlag.AlignCenter,
+                        str(mau_doi)
+                    )
+            painter.setBrush(QBrush(Qt.BrushStyle.NoBrush))
+            painter.setPen(pen)
+            painter.drawRect(o_doi.adjusted(1.5, 1.5, -1.5, -1.5))
+
         # Ve vien o dang chon
         if self.selected_cell is not None:
             hang_chon, cot_chon = self.selected_cell
-            vien = QRectF(
-                x + cot_chon * o + 1.5,
-                y + hang_chon * o + 1.5,
-                o - 3,
-                o - 3
+            cung_o_vua_doi = (
+                self.last_change is not None
+                and self.last_change[1] == hang_chon
+                and self.last_change[2] == cot_chon
+            )
+            vien = 4.0 if cung_o_vua_doi else 1.5
+            vien_rect = QRectF(
+                x + cot_chon * o + vien,
+                y + hang_chon * o + vien,
+                o - 2 * vien,
+                o - 2 * vien
             )
             painter.setBrush(QBrush(Qt.BrushStyle.NoBrush))
             painter.setPen(QPen(QColor(MAU_VIEN_O_CHON), 2))
-            painter.drawRect(vien)
+            painter.drawRect(vien_rect)
 
         painter.end()
 
@@ -341,7 +419,7 @@ class BoardView(QWidget):
             kich_thuoc = min(
                 self.width(),
                 self.height()
-            ) * 0.90
+            ) * TY_LE_BAN_CO
 
             o = kich_thuoc / 9
             x = (self.width() - kich_thuoc) / 2
@@ -369,81 +447,74 @@ class BoardView(QWidget):
             self.setFocus()
             self.update()
 
-    def keyPressEvent(self, event):
-
-        # Phim Esc: bo chon o va tat toan bo tô sáng
-        if event.key() == Qt.Key.Key_Escape:
-            if self.selected_cell is not None:
-                self.selected_cell = None
-                self.update()
-            return
-
-        # Khong cho sua ban co khi bo giai dang chay
-        if self.khoa_nhap:
-            return
-
-        # Neu chua chon o thi khong lam gi
+    def _di_chuyen_o(self, phim):
         if self.selected_cell is None:
-            return
+            self.selected_cell = (0, 0)
+        else:
+            hang, cot = self.selected_cell
+            if phim == Qt.Key.Key_Left:
+                cot = max(0, cot - 1)
+            elif phim == Qt.Key.Key_Right:
+                cot = min(8, cot + 1)
+            elif phim == Qt.Key.Key_Up:
+                hang = max(0, hang - 1)
+            else:
+                hang = min(8, hang + 1)
+            self.selected_cell = (hang, cot)
+        self.update()
 
-        hang, cot = self.selected_cell
+    def keyPressEvent(self, event):
         phim = event.key()
+        mods = event.modifiers()
+        co_ctrl = bool(
+            mods & (
+                Qt.KeyboardModifier.ControlModifier
+                | Qt.KeyboardModifier.AltModifier
+                | Qt.KeyboardModifier.MetaModifier
+            )
+        )
 
-        # Che do nhap de bang tay: nhap/xoa truc tiep vao o cho san
-        if self.che_do_nhap_de:
-            if Qt.Key.Key_1 <= phim <= Qt.Key.Key_9:
-                so = phim - Qt.Key.Key_0
-                if self.given_board[hang][cot] == so:
-                    # Bam lai dung so cu -> xoa so
-                    self.given_board[hang][cot] = 0
-                    self.board[hang][cot] = 0
-                else:
-                    self.given_board[hang][cot] = so
-                    self.board[hang][cot] = so
-                self.user_cells.discard((hang, cot))
-                self.update()
-            elif phim in (
-                Qt.Key.Key_Backspace,
-                Qt.Key.Key_Delete
-            ):
-                if self.given_board[hang][cot] != 0:
-                    self.given_board[hang][cot] = 0
-                    self.board[hang][cot] = 0
-                    self.user_cells.discard((hang, cot))
-                    self.update()
+        # Esc: MainWindow quyet dinh dung Auto hay bo chon o
+        if phim == Qt.Key.Key_Escape and not co_ctrl:
+            self.yeuCauLenh.emit("esc")
             return
 
-        # Khong cho sua o co san trong de
-        if self.given_board[hang][cot] != 0:
+        # Phim mui ten di chuyen o dang chon (ke ca khi ban co dang khoa)
+        if phim in (
+            Qt.Key.Key_Left,
+            Qt.Key.Key_Right,
+            Qt.Key.Key_Up,
+            Qt.Key.Key_Down,
+        ) and not co_ctrl:
+            self._di_chuyen_o(phim)
             return
 
-        # Khong cho sua o do thuat toan da dien
-        if (hang, cot) in self.solver_cells:
+        if co_ctrl:
+            super().keyPressEvent(event)
+            return
+
+        # Phim tat dieu khien khi ban co co focus
+        if phim == Qt.Key.Key_Space:
+            self.yeuCauLenh.emit("step")
+            return
+        if phim == Qt.Key.Key_A:
+            self.yeuCauLenh.emit("auto")
+            return
+        if phim == Qt.Key.Key_P:
+            self.yeuCauLenh.emit("pause")
             return
 
         # Nhap so tu 1 den 9
         if Qt.Key.Key_1 <= phim <= Qt.Key.Key_9:
-
-            gia_tri = phim - Qt.Key.Key_0
-
-            self.board[hang][cot] = gia_tri
-            self.user_cells.add((hang, cot))
-
-            self.update()
+            self.yeuCauNhapSo.emit(phim - Qt.Key.Key_0)
+            return
 
         # Xoa so da nhap
-        elif phim in (
-            Qt.Key.Key_Backspace,
-            Qt.Key.Key_Delete
-        ):
+        if phim in (Qt.Key.Key_Backspace, Qt.Key.Key_Delete):
+            self.yeuCauXoa.emit()
+            return
 
-            self.board[hang][cot] = 0
-            self.user_cells.discard((hang, cot))
-
-            self.update()
-
-        else:
-            super().keyPressEvent(event)
+        super().keyPressEvent(event)
 
 
     def tim_o_trung(self):
@@ -492,7 +563,8 @@ class BoardView(QWidget):
 
         return cac_o_loi
 
-    def set_puzzle(self, chuoi_de):
+    @staticmethod
+    def kiem_tra_chuoi_de(chuoi_de):
         if len(chuoi_de) != 81:
             raise ValueError(
                 "Đề Sudoku phải có đúng 81 ký tự!"
@@ -505,6 +577,9 @@ class BoardView(QWidget):
             raise ValueError(
                 "Đề Sudoku chỉ được chứa các số từ 0 đến 9 và dấu chấm!"
             )
+
+    def set_puzzle(self, chuoi_de):
+        self.kiem_tra_chuoi_de(chuoi_de)
 
         bang_moi = []
 
@@ -530,6 +605,8 @@ class BoardView(QWidget):
         self.solver_cells.clear()
         self.selected_cell = None
         self.user_cells.clear()
+        self.last_change = None
+        self.guess_cells.clear()
         self.update()
 
     def reset_board(self):
@@ -540,4 +617,6 @@ class BoardView(QWidget):
         self.solver_cells.clear()
         self.selected_cell = None
         self.user_cells.clear()
+        self.last_change = None
+        self.guess_cells.clear()
         self.update()

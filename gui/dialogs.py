@@ -23,7 +23,10 @@ class ThongBaoDialog(QDialog):
         tieu_de,
         noi_dung,
         chi_tiet="",
-        loai="info"
+        loai="info",
+        co_huy=False,
+        chu_nut_dong="Đóng",
+        chu_nut_huy="Hủy",
     ):
         super().__init__(parent)
         self.setObjectName("messageDialog")
@@ -74,13 +77,44 @@ class ThongBaoDialog(QDialog):
         layout.addLayout(hang)
 
         hang_nut = QHBoxLayout()
+        hang_nut.setSpacing(8)
         hang_nut.addStretch()
-        btn_dong = QPushButton("Đóng")
+        if co_huy:
+            btn_huy = QPushButton(chu_nut_huy)
+            btn_huy.setObjectName("dialogButtonSecondary")
+            btn_huy.clicked.connect(self.reject)
+            hang_nut.addWidget(btn_huy)
+        btn_dong = QPushButton(chu_nut_dong)
         btn_dong.setObjectName("dialogButton")
         btn_dong.setDefault(True)
         btn_dong.clicked.connect(self.accept)
         hang_nut.addWidget(btn_dong)
         layout.addLayout(hang_nut)
+
+    @staticmethod
+    def xac_nhan(
+        parent,
+        tieu_de,
+        noi_dung,
+        chi_tiet="",
+        loai="warning",
+        chu_nut_dong="Đồng ý",
+        chu_nut_huy="Hủy",
+    ):
+        """Hộp thoại xác nhận hai nút; trả về True nếu người dùng đồng ý."""
+        hop_thoai = ThongBaoDialog(
+            parent,
+            tieu_de,
+            noi_dung,
+            chi_tiet,
+            loai,
+            co_huy=True,
+            chu_nut_dong=chu_nut_dong,
+            chu_nut_huy=chu_nut_huy,
+        )
+        return (
+            hop_thoai.exec() == QDialog.DialogCode.Accepted
+        )
 
     @staticmethod
     def hien(parent, tieu_de, noi_dung, chi_tiet="", loai="info"):
