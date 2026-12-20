@@ -2,7 +2,7 @@
 from PySide6.QtWidgets import (
     QScrollArea, QWidget, QVBoxLayout, QHBoxLayout,
     QGridLayout, QLabel, QPushButton,
-    QComboBox, QFrame, QLineEdit
+    QComboBox, QFrame, QLineEdit, QCheckBox
 )
 from PySide6.QtCore import Qt
 
@@ -129,6 +129,17 @@ class ControlPanel(QScrollArea):
 
         # Mac dinh an; chi hien khi chon thuat toan DSATUR
         self.khung_pha_hoa.setVisible(False)
+
+        # ==========================
+        # HIEN THI
+        # ==========================
+
+        self.chk_ung_vien = QCheckBox("Hiện số ứng viên")
+        self.chk_ung_vien.setChecked(False)
+        self.chk_ung_vien.setToolTip(
+            "Hiện các chữ số còn hợp lệ trong ô trống"
+        )
+        layout.addWidget(self.chk_ung_vien)
 
         # Hoan tat noi dung cua khu vuc cuon
         layout.addStretch()
@@ -294,6 +305,13 @@ class ControlPanel(QScrollArea):
                 background-color: white;
                 selection-background-color: #DDE8FF;
                 selection-color: #34416D;
+            }
+
+            QCheckBox {
+                color: #30364F;
+                font-size: 12px;
+                spacing: 8px;
+                padding: 4px 0;
             }
 
             QPushButton {

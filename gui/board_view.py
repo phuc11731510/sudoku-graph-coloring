@@ -1,6 +1,6 @@
 
 from PySide6.QtWidgets import QWidget
-from PySide6.QtGui import QPainter, QPen, QColor, QFont
+from PySide6.QtGui import QPainter, QPen, QColor, QFont, QBrush
 from PySide6.QtCore import Qt, QRectF
 
 
@@ -43,6 +43,9 @@ class BoardView(QWidget):
             8: "#D4E6F1",
             9: "#F5CBA7"
         }
+
+        # Bat/tat hien thi so ung vien trong cac o trong
+        self.hien_ung_vien = False
 
         # Cac o do nguoi dung nhap
         self.user_cells = set()
@@ -179,17 +182,6 @@ class BoardView(QWidget):
                     if cung_hang or cung_cot or cung_khoi:
                         mau_nen = QColor("#E8F0FE")
 
-                # O dang duoc chon
-                if self.selected_cell == (i, j):
-                    mau_nen = QColor("#BBD3FA")
-
-                # Cac o co cung gia tri
-                elif (
-                    so_dang_chon not in (None, 0)
-                    and self.board[i][j] == so_dang_chon
-                ):
-                    mau_nen = QColor("#D5E5FC")
-
                 # O do thuat toan dien
                 if (i, j) in self.solver_cells:
                     mau_nen = QColor("#DDF2E1")
@@ -197,6 +189,18 @@ class BoardView(QWidget):
                 # O duoc goi y
                 if (i, j) in self.hint_cells:
                     mau_nen = QColor("#FFF0B3")
+
+                # Cac o cung so voi o dang chon: to vang ro
+                if (
+                    self.selected_cell != (i, j)
+                    and so_dang_chon not in (None, 0)
+                    and gia_tri == so_dang_chon
+                ):
+                    mau_nen = QColor("#FFE082")
+
+                # O dang duoc chon
+                if self.selected_cell == (i, j):
+                    mau_nen = QColor("#A8C7FA")
 
                 # O co so bi trung - uu tien mau do
                 if (i, j) in cac_o_loi:
@@ -223,9 +227,23 @@ class BoardView(QWidget):
                     o
                 )
 
-                # Phan biet so co san va so do thuat toan dien
-                if (i, j) in self.solver_cells:
+                # Phan biet o dang chon, cung so, so bo giai va so goi y
+                cung_so = (
+                    so_dang_chon not in (None, 0)
+                    and gia_tri == so_dang_chon
+                )
+
+                if self.selected_cell == (i, j):
+                    mau_chu = QColor("#0B2545")
+                    do_dam = QFont.Weight.Bold
+                elif cung_so:
+                    mau_chu = QColor("#1F2937")
+                    do_dam = QFont.Weight.Bold
+                elif (i, j) in self.solver_cells:
                     mau_chu = QColor("#16834A")
+                    do_dam = QFont.Weight.Medium
+                elif (i, j) in self.hint_cells:
+                    mau_chu = QColor("#92400E")
                     do_dam = QFont.Weight.Medium
                 else:
                     mau_chu = QColor("#263238")
@@ -247,39 +265,40 @@ class BoardView(QWidget):
                     str(gia_tri)
                 )
 
-        # Ve cac so ung vien trong cac o trong
-        ung_vien = self._tinh_ung_vien()
-        phong_chu_ung_vien = max(7, int(o * 0.19))
-        font_ung_vien = QFont("Arial", phong_chu_ung_vien)
-        painter.setFont(font_ung_vien)
-        painter.setPen(QColor("#5A6478"))
+        # Ve cac so ung vien trong cac o trong (chi khi bat)
+        if self.hien_ung_vien:
+            ung_vien = self._tinh_ung_vien()
+            phong_chu_ung_vien = max(7, int(o * 0.19))
+            font_ung_vien = QFont("Arial", phong_chu_ung_vien)
+            painter.setFont(font_ung_vien)
+            painter.setPen(QColor("#475569"))
 
-        le = o * 0.06
-        kich_thuoc_con = (o - 2 * le) / 3
+            le = o * 0.06
+            kich_thuoc_con = (o - 2 * le) / 3
 
-        for i in range(9):
-            for j in range(9):
-                cac_so = ung_vien[i][j]
-                if not cac_so:
-                    continue
+            for i in range(9):
+                for j in range(9):
+                    cac_so = ung_vien[i][j]
+                    if not cac_so:
+                        continue
 
-                goc_x = x + j * o + le
-                goc_y = y + i * o + le
+                    goc_x = x + j * o + le
+                    goc_y = y + i * o + le
 
-                for so in cac_so:
-                    hang_con = (so - 1) // 3
-                    cot_con = (so - 1) % 3
-                    o_con = QRectF(
-                        goc_x + cot_con * kich_thuoc_con,
-                        goc_y + hang_con * kich_thuoc_con,
-                        kich_thuoc_con,
-                        kich_thuoc_con
-                    )
-                    painter.drawText(
-                        o_con,
-                        Qt.AlignmentFlag.AlignCenter,
-                        str(so)
-                    )
+                    for so in cac_so:
+                        hang_con = (so - 1) // 3
+                        cot_con = (so - 1) % 3
+                        o_con = QRectF(
+                            goc_x + cot_con * kich_thuoc_con,
+                            goc_y + hang_con * kich_thuoc_con,
+                            kich_thuoc_con,
+                            kich_thuoc_con
+                        )
+                        painter.drawText(
+                            o_con,
+                            Qt.AlignmentFlag.AlignCenter,
+                            str(so)
+                        )
 
         # Ve duong ke ban co
         for i in range(10):
@@ -312,6 +331,19 @@ class BoardView(QWidget):
                 int(x + i * o),
                 int(y + kich_thuoc)
             )
+
+        # Ve vien o dang chon
+        if self.selected_cell is not None:
+            hang_chon, cot_chon = self.selected_cell
+            vien = QRectF(
+                x + cot_chon * o + 1.5,
+                y + hang_chon * o + 1.5,
+                o - 3,
+                o - 3
+            )
+            painter.setBrush(QBrush(Qt.BrushStyle.NoBrush))
+            painter.setPen(QPen(QColor("#2563EB"), 2))
+            painter.drawRect(vien)
 
         painter.end()
 

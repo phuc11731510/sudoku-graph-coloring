@@ -245,6 +245,12 @@ class MainWindow(QMainWindow):
             self.tao_de_theo_do_kho
         )
 
+        # Ket noi cong tac hien so ung vien
+        self.control_panel.chk_ung_vien.toggled.connect(
+            self.cap_nhat_hien_ung_vien
+        )
+        self.board.hien_ung_vien = self.control_panel.chk_ung_vien.isChecked()
+
         self._cap_nhat_nut_dieu_khien()
 
     @staticmethod
@@ -305,6 +311,11 @@ class MainWindow(QMainWindow):
             for hang in self.board.board
             for so in hang
         )
+
+    def cap_nhat_hien_ung_vien(self, bat):
+
+        self.board.hien_ung_vien = bat
+        self.board.update()
 
     def cap_nhat_tuy_chon_pha_hoa(self, _chi_so=None):
 
