@@ -4,7 +4,7 @@ from typing import Sequence
 
 from ..basic_types import Color, NO_VERTEX, Vertex
 from ..model.puzzle import Puzzle
-from ..model.sudoku_graph import SudokuGraph
+from ..model.sudoku_graph import GRAPH
 
 
 class VerificationError(Enum):
@@ -59,7 +59,7 @@ class SolutionVerifier:
                     vertexA=v,
                 )
 
-            given = puzzle.color(v)
+            given = puzzle.givenAt(v)
             if given != 0 and c != given:
                 return VerificationResult(
                     False,
@@ -68,7 +68,7 @@ class SolutionVerifier:
                 )
 
         # Quét hết 810 cạnh của đồ thị Sudoku: hai ô kề nhau không được trùng màu
-        for u, v in SudokuGraph.edges():
+        for u, v in GRAPH.edges:
             if colors[u] == colors[v]:
                 return VerificationResult(
                     False,
