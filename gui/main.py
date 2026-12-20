@@ -4,9 +4,8 @@ import random
 from pathlib import Path
 
 from PySide6.QtWidgets import (
-    QApplication, QMainWindow,
-    QWidget, QHBoxLayout, QVBoxLayout,
-    QMessageBox , QPushButton
+    QApplication, QMainWindow, QWidget, QHBoxLayout,
+    QVBoxLayout, QMessageBox, QPushButton, QFrame, QLabel
 )
 from PySide6.QtCore import QTimer
 
@@ -14,6 +13,7 @@ from gui.board_view import BoardView
 from gui.control_panel import ControlPanel
 from gui.stats_panel import StatsPanel
 from gui.number_pad import NumberPad
+from gui.theme import nap_theme
 
 from sudoku_engine.support.puzzle_bank import PuzzleBank
 from sudoku_engine.support.solver_factory import (
@@ -35,139 +35,115 @@ class MainWindow(QMainWindow):
         super().__init__()
 
         self.setWindowTitle("Sudoku - Graph Coloring")
-        self.resize(1100, 750)
+        self.resize(1200, 800)
+        self.setStyleSheet(nap_theme())
 
-        # Widget chinh
-        widget_chinh = QWidget()
-        layout_chinh = QHBoxLayout()
-
-       
+        # Khoi tao cac thanh phan giao dien
         self.board = BoardView()
         self.control_panel = ControlPanel()
         self.number_pad = NumberPad()
+        self.stats_panel = StatsPanel()
+
+        # Bang thong ke an mac dinh
+        self.thong_ke_dang_mo = False
+        self.stats_panel.hide()
 
         # Nap danh sach thuat toan
         self.control_panel.combo_thuat_toan.clear()
-
         for loai in SolverFactory.allKinds():
-            ten = SolverFactory.displayName(loai)
-
             self.control_panel.combo_thuat_toan.addItem(
-            ten,
-            loai
+                SolverFactory.displayName(loai),
+                loai
             )
 
-        # Cap nhat o chon kieu pha hoa theo thuat toan dang chon
         self.control_panel.combo_thuat_toan.currentIndexChanged.connect(
             self.cap_nhat_tuy_chon_pha_hoa
         )
         self.cap_nhat_tuy_chon_pha_hoa()
 
-        # Bang thong ke
-        self.stats_panel = StatsPanel()
+        # Thanh tieu de
+        thanh_tieu_de = QFrame()
+        thanh_tieu_de.setObjectName("appHeader")
+        layout_tieu_de = QHBoxLayout(thanh_tieu_de)
+        layout_tieu_de.setContentsMargins(4, 0, 4, 0)
+        layout_tieu_de.setSpacing(12)
 
-        # Trang thai ban dau: bang thong ke dang an
-        self.thong_ke_dang_mo = False
+        nhom_ten = QVBoxLayout()
+        nhom_ten.setSpacing(2)
 
-        # An bang thong ke khi khoi dong chuong trinh
-        self.stats_panel.hide()
+        tieu_de = QLabel("Sudoku - Graph Coloring")
+        tieu_de.setObjectName("appTitle")
+        phu_de = QLabel(
+            "Tô màu đồ thị · Quan sát từng bước và so sánh thuật toán"
+        )
+        phu_de.setObjectName("appSubtitle")
+        nhom_ten.addWidget(tieu_de)
+        nhom_ten.addWidget(phu_de)
+        layout_tieu_de.addLayout(nhom_ten)
+        layout_tieu_de.addStretch()
 
-        # Tao thanh chua nut ba gach
-        thanh_thong_ke = QWidget()
-        layout_thanh_thong_ke = QHBoxLayout()
-
-        layout_thanh_thong_ke.setContentsMargins(0, 5, 0, 5)
-
-        # Tao nut ba gach
         self.btn_an_thong_ke = QPushButton("☰")
-        self.btn_an_thong_ke.setFixedSize(40, 35)
+        self.btn_an_thong_ke.setObjectName("menuButton")
+        self.btn_an_thong_ke.setFixedSize(42, 38)
         self.btn_an_thong_ke.setToolTip("Ẩn/hiện bảng thống kê")
+        layout_tieu_de.addWidget(self.btn_an_thong_ke)
 
-        self.btn_an_thong_ke.setStyleSheet("""
-            QPushButton {
-                background-color: white;
-                color: #526BAA;
-                font-size: 22px;
-                border: none;
-                border-radius: 6px;
-            }
+        # The ban co ben trai
+        the_ban_co = QFrame()
+        the_ban_co.setObjectName("boardCard")
+        layout_ban_co = QVBoxLayout(the_ban_co)
+        layout_ban_co.setContentsMargins(12, 12, 12, 12)
+        layout_ban_co.addWidget(self.board)
 
-            QPushButton:hover {
-                background-color: #E8EDFF;
-            }
-        """)
+        # Cot giua: qua trinh giai + bang chon so
+        cot_giua_widget = QWidget()
+        cot_giua_widget.setObjectName("middleColumn")
+        cot_giua_widget.setFixedWidth(300)
+        cot_giua = QVBoxLayout(cot_giua_widget)
+        cot_giua.setContentsMargins(0, 0, 0, 0)
+        cot_giua.setSpacing(12)
 
-        layout_thanh_thong_ke.addStretch()
-        layout_thanh_thong_ke.addWidget(self.btn_an_thong_ke)
-
-        thanh_thong_ke.setLayout(layout_thanh_thong_ke)
-        
-        
-        # ==========================
-        # KHU VUC BAN CO VA BAN PHIM
-        # ==========================
-
-        khu_vuc_ban_co = QHBoxLayout()
-        khu_vuc_ban_co.setSpacing(12)
-        khu_vuc_ban_co.setContentsMargins(0, 0, 0, 0)
-
-        # Gioi han chieu rong ban phim
-        self.number_pad.setFixedWidth(300)
-
-        # Tao cot giua chua qua trinh giai va ban phim
-        cot_giua = QVBoxLayout()
-        cot_giua.setSpacing(8)
-
-        # Qua trinh giai nam tren ban phim
         self.control_panel.process_panel.setFixedWidth(300)
+        self.number_pad.setFixedWidth(300)
         cot_giua.addWidget(self.control_panel.process_panel)
-
-        # Ban phim so nam ben duoi
         cot_giua.addWidget(self.number_pad)
+        cot_giua.addStretch()
 
-        # Ban co nam ben trai
-        khu_vuc_ban_co.addWidget(self.board, 1)
+        # Cot ben phai: thong ke + bang dieu khien
+        cot_ben_phai_widget = QWidget()
+        cot_ben_phai_widget.setObjectName("rightColumn")
+        cot_ben_phai_widget.setFixedWidth(300)
+        cot_ben_phai = QVBoxLayout(cot_ben_phai_widget)
+        cot_ben_phai.setContentsMargins(0, 0, 0, 0)
+        cot_ben_phai.setSpacing(12)
 
-        # Them cot giua vao ben phai ban co
-        khu_vuc_ban_co.addLayout(cot_giua, 0)
+        the_dieu_khien = QFrame()
+        the_dieu_khien.setObjectName("panelCard")
+        layout_dieu_khien = QVBoxLayout(the_dieu_khien)
+        layout_dieu_khien.setContentsMargins(0, 0, 0, 0)
+        layout_dieu_khien.addWidget(self.control_panel)
 
-
-        # ==========================
-        # COT BEN PHAI
-        # ==========================
-
-        cot_ben_phai = QVBoxLayout()
-        cot_ben_phai.setSpacing(8)
-
-        # Dua thanh thong ke len goc tren ben phai
-        cot_ben_phai.addWidget(thanh_thong_ke, 0)
-
-        # Bang thong ke nam ngay ben duoi nut ba gach
         cot_ben_phai.addWidget(self.stats_panel, 2)
+        cot_ben_phai.addWidget(the_dieu_khien, 3)
 
-        # Tao khoang cach nho truoc bang dieu khien
-        cot_ben_phai.addSpacing(15)
+        # Noi dung chinh
+        noi_dung_chinh = QHBoxLayout()
+        noi_dung_chinh.setContentsMargins(0, 0, 0, 0)
+        noi_dung_chinh.setSpacing(14)
+        noi_dung_chinh.addWidget(the_ban_co, 1)
+        noi_dung_chinh.addWidget(cot_giua_widget, 0)
+        noi_dung_chinh.addWidget(cot_ben_phai_widget, 0)
 
-        # Bang dieu khien nam phia duoi
-        cot_ben_phai.addWidget(self.control_panel, 3)
-
-
-        # ==========================
-        # GHEP CAC KHU VUC
-        # ==========================
-
-        layout_chinh.setContentsMargins(12, 12, 12, 12)
+        # Widget goc
+        widget_chinh = QWidget()
+        widget_chinh.setObjectName("appRoot")
+        layout_chinh = QVBoxLayout(widget_chinh)
+        layout_chinh.setContentsMargins(16, 14, 16, 14)
         layout_chinh.setSpacing(12)
-
-        # Cum ban co va ban phim chiem dien tich lon
-        layout_chinh.addLayout(khu_vuc_ban_co, 4)
-
-        # Cot dieu khien nam ben phai
-        layout_chinh.addLayout(cot_ben_phai, 1)
-
-        widget_chinh.setLayout(layout_chinh)
+        layout_chinh.addWidget(thanh_tieu_de)
+        layout_chinh.addLayout(noi_dung_chinh, 1)
         self.setCentralWidget(widget_chinh)
-
+        self.statusBar().setSizeGripEnabled(False)
 
         # Luu ngan hang de Sudoku
         self.puzzle_bank = None
@@ -179,37 +155,26 @@ class MainWindow(QMainWindow):
         # Bo giai Sudoku
         self.solver = None
 
-        # Tao bo hen gio cho che do Auto
+        # Bo hen gio cho che do Auto
         self.timer = QTimer(self)
-
-        # Moi 300 mili giay thuc hien mot buoc
         self.timer.setInterval(300)
-
-        # Ket noi bo hen gio voi ham chay tu dong
         self.timer.timeout.connect(self.chay_tu_dong)
-    
-        # Ket noi nut Reset
-        self.control_panel.btn_reset.clicked.connect(
-        self.reset_tat_ca
-        )
 
-        # Ket noi nut an/hien bang thong ke
+        # Ket noi tin hieu cac nut
+        self.control_panel.btn_reset.clicked.connect(
+            self.reset_tat_ca
+        )
         self.btn_an_thong_ke.clicked.connect(
             self.an_hien_thong_ke
         )
-
         self.control_panel.btn_kiem_tra.clicked.connect(
             self.kiem_tra_ket_qua
         )
-
-        # Ket noi nut Goi y
         self.control_panel.btn_goi_y.clicked.connect(
             self.goi_y_sudoku
         )
 
-        # Ket noi cac nut so
         for so, nut in self.number_pad.nut_so.items():
-
             nut.clicked.connect(
                 lambda checked=False, gia_tri=so:
                 self.nhap_so_tu_ban_phim(gia_tri)
@@ -218,34 +183,26 @@ class MainWindow(QMainWindow):
         self.number_pad.btn_xoa_so.clicked.connect(
             self.xoa_so_dang_chon
         )
-                # Ket noi nut Nap de mau
         self.control_panel.btn_nap_de_mau.clicked.connect(
             self.nap_de_mau
         )
-
         self.control_panel.btn_nhap_de.clicked.connect(
-        self.nhap_de_sudoku
+            self.nhap_de_sudoku
         )
-
-        # Ket noi nut Step
         self.control_panel.btn_step.clicked.connect(
             self.buoc_tiep_theo
         )
-
         self.control_panel.btn_auto.clicked.connect(
             self.bat_tu_dong
         )
-
         self.control_panel.btn_pause.clicked.connect(
             self.tam_dung
         )
-
-        # Ket noi nut tao de theo do kho
         self.control_panel.btn_tao_de.clicked.connect(
             self.tao_de_theo_do_kho
         )
 
-        # Ket noi cong tac hien so ung vien
+        # Cong tac hien so ung vien
         self.control_panel.chk_ung_vien.toggled.connect(
             self.cap_nhat_hien_ung_vien
         )

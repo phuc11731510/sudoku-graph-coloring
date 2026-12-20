@@ -1,4 +1,5 @@
 
+
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QLabel
 )
@@ -8,28 +9,20 @@ class StatsPanel(QWidget):
     def __init__(self):
         super().__init__()
 
+        self.setObjectName("statsPanel")
+
         layout = QVBoxLayout()
-        layout.setSpacing(12)
+        layout.setSpacing(10)
         layout.setContentsMargins(16, 16, 16, 16)
 
         # Tieu de
         tieu_de = QLabel("THỐNG KÊ")
-        tieu_de.setStyleSheet("""
-            font-size: 17px;
-            font-weight: bold;
-            color: #34416D;
-        """)
+        tieu_de.setObjectName("statsTitle")
         layout.addWidget(tieu_de)
 
         # Trang thai
         self.label_status = QLabel("Trạng thái: Chưa bắt đầu")
-        self.label_status.setStyleSheet("""
-            background-color: #E8EDFF;
-            color: #526BAA;
-            padding: 10px;
-            border-radius: 8px;
-            font-weight: bold;
-        """)
+        self.label_status.setObjectName("statsStatus")
         layout.addWidget(self.label_status)
 
         # Cac thong so
@@ -41,69 +34,38 @@ class StatsPanel(QWidget):
         self.label_deadends = QLabel("Số ngõ cụt: 0")
         self.label_depth = QLabel("Độ sâu tối đa: 0")
 
-        layout.addWidget(self.label_nodes)
-        layout.addWidget(self.label_backtracks)
-        layout.addWidget(self.label_moves)
-        layout.addWidget(self.label_choices)
-        layout.addWidget(self.label_forced)
-        layout.addWidget(self.label_deadends)
-        layout.addWidget(self.label_depth)
+        for nhan in (
+            self.label_nodes,
+            self.label_backtracks,
+            self.label_moves,
+            self.label_choices,
+            self.label_forced,
+            self.label_deadends,
+            self.label_depth,
+        ):
+            nhan.setObjectName("statsMetric")
+            layout.addWidget(nhan)
 
         # Ghi chu
         ghi_chu = QLabel(
             "Các thông số được cập nhật theo từng bước giải."
         )
+        ghi_chu.setObjectName("statsNote")
         ghi_chu.setWordWrap(True)
-        ghi_chu.setStyleSheet("""
-            color: #9299AD;
-            font-size: 11px;
-        """)
         layout.addWidget(ghi_chu)
 
         self.setLayout(layout)
 
-        self.setStyleSheet("""
-            QWidget {
-                background-color: white;
-                border-radius: 12px;
-                color: #4B526B;
-                font-size: 12px;
-            }
-        """)
-
     # Cap nhat thong ke
     def cap_nhat(self, stats, so_o_da_to, trang_thai):
-        self.label_status.setText(
-            "Trạng thái: " + trang_thai
-        )
-
-        self.label_nodes.setText(
-            f"Số nút đã duyệt: {stats.nodes}"
-        )
-
-        self.label_backtracks.setText(
-            f"Số lần quay lui: {stats.backtracks}"
-        )
-
-        self.label_moves.setText(
-            f"Số ô đã tô màu: {so_o_da_to}"
-        )
-
-        self.label_choices.setText(
-            f"Số lần lựa chọn: {stats.choicePoints}"
-        )
-
-        self.label_forced.setText(
-            f"Số bước bắt buộc: {stats.forcedMoves}"
-        )
-
-        self.label_deadends.setText(
-            f"Số ngõ cụt: {stats.deadEnds}"
-        )
-
-        self.label_depth.setText(
-            f"Độ sâu tối đa: {stats.maxDepth}"
-        )
+        self.label_status.setText("Trạng thái: " + trang_thai)
+        self.label_nodes.setText(f"Số nút đã duyệt: {stats.nodes}")
+        self.label_backtracks.setText(f"Số lần quay lui: {stats.backtracks}")
+        self.label_moves.setText(f"Số ô đã tô màu: {so_o_da_to}")
+        self.label_choices.setText(f"Số lần lựa chọn: {stats.choicePoints}")
+        self.label_forced.setText(f"Số bước bắt buộc: {stats.forcedMoves}")
+        self.label_deadends.setText(f"Số ngõ cụt: {stats.deadEnds}")
+        self.label_depth.setText(f"Độ sâu tối đa: {stats.maxDepth}")
 
     # Dua thong ke ve 0
     def reset_thong_ke(self):

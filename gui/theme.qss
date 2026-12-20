@@ -1,0 +1,447 @@
+/* ==========================================================================
+   Giao diện Sudoku - Tô màu đồ thị
+   Toàn bộ màu sắc, bo góc, khoảng cách và trạng thái được gom tại đây.
+   ========================================================================== */
+
+QMainWindow {
+    background-color: #EEF2F8;
+}
+
+QWidget {
+    font-family: "Segoe UI";
+    color: #1E293B;
+    font-size: 13px;
+}
+
+QWidget#appRoot {
+    background-color: #EEF2F8;
+}
+
+QToolTip {
+    background-color: #0F172A;
+    color: #F8FAFC;
+    border: none;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+QStatusBar {
+    background-color: #FFFFFF;
+    color: #475569;
+    border-top: 1px solid #E2E8F0;
+    padding: 2px 10px;
+    font-size: 12px;
+}
+
+/* ----- Thẻ nền chung ----- */
+
+QFrame#boardCard,
+QFrame#panelCard,
+QWidget#statsPanel,
+QWidget#numberPad,
+QWidget#processPanel {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+}
+
+QWidget#middleColumn,
+QWidget#rightColumn {
+    background-color: transparent;
+}
+
+/* ----- Thanh tiêu đề ----- */
+
+QFrame#appHeader {
+    background-color: transparent;
+    border: none;
+}
+
+QLabel#appTitle {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+QLabel#appSubtitle {
+    font-size: 12px;
+    color: #64748B;
+}
+
+QPushButton#menuButton {
+    background-color: #FFFFFF;
+    border: 1px solid #DCE5F2;
+    border-radius: 12px;
+    color: #2563EB;
+    font-size: 20px;
+    font-weight: 700;
+    padding: 0px;
+}
+
+QPushButton#menuButton:hover {
+    background-color: #EFF6FF;
+    border-color: #93C5FD;
+}
+
+QPushButton#menuButton:pressed {
+    background-color: #DBEAFE;
+}
+
+/* ----- Vùng điều khiển dạng cuộn ----- */
+
+QScrollArea#controlPanel {
+    background-color: transparent;
+    border: none;
+}
+
+QWidget#controlViewport,
+QWidget#controlContent {
+    background-color: transparent;
+}
+
+QScrollBar:vertical {
+    background-color: transparent;
+    width: 8px;
+    margin: 2px;
+}
+
+QScrollBar::handle:vertical {
+    background-color: #CBD5E1;
+    border-radius: 4px;
+    min-height: 28px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background-color: #94A3B8;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+/* ----- Nhãn và đường phân cách ----- */
+
+QLabel#title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+QLabel#section {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748B;
+    margin-top: 6px;
+}
+
+QLabel#padTitle {
+    font-size: 13px;
+    font-weight: 700;
+    color: #64748B;
+}
+
+QLabel#statsTitle {
+    font-size: 17px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+QLabel#statsStatus {
+    background-color: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+    padding: 10px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 12px;
+}
+
+QLabel#statsMetric {
+    color: #334155;
+    font-size: 12px;
+    padding: 1px 0px;
+}
+
+QLabel#statsNote {
+    color: #94A3B8;
+    font-size: 11px;
+}
+
+QFrame#line {
+    background-color: #E2E8F0;
+    border: none;
+    max-height: 1px;
+}
+
+/* ----- Ô nhập và ô chọn ----- */
+
+QLineEdit,
+QComboBox {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    padding: 8px 10px;
+    min-height: 20px;
+    font-size: 13px;
+    color: #1E293B;
+    selection-background-color: #BFDBFE;
+    selection-color: #1E3A8A;
+}
+
+QLineEdit:hover,
+QComboBox:hover {
+    border-color: #94A3B8;
+}
+
+QLineEdit:focus,
+QComboBox:focus {
+    border: 1px solid #2563EB;
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 28px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 4px;
+    outline: 0;
+    selection-background-color: #DBEAFE;
+    selection-color: #1E3A8A;
+}
+
+/* ----- Nút bấm chung ----- */
+
+QPushButton {
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 20px;
+    background-color: #F1F5F9;
+    color: #334155;
+}
+
+QPushButton:hover:enabled {
+    border-color: #CBD5E1;
+}
+
+QPushButton:pressed:enabled {
+    background-color: #E2E8F0;
+}
+
+QPushButton:disabled {
+    background-color: #F1F5F9;
+    color: #94A3B8;
+    border-color: #E2E8F0;
+}
+
+QPushButton#load {
+    background-color: #EFF6FF;
+    color: #1D4ED8;
+}
+
+QPushButton#load:hover:enabled {
+    background-color: #DBEAFE;
+    border-color: #93C5FD;
+}
+
+QPushButton#load:pressed:enabled {
+    background-color: #BFDBFE;
+}
+
+QPushButton#step {
+    background-color: #EFF6FF;
+    color: #1D4ED8;
+}
+
+QPushButton#step:hover:enabled {
+    background-color: #DBEAFE;
+    border-color: #93C5FD;
+}
+
+QPushButton#step:pressed:enabled {
+    background-color: #BFDBFE;
+}
+
+QPushButton#auto {
+    background-color: #ECFDF5;
+    color: #047857;
+}
+
+QPushButton#auto:hover:enabled {
+    background-color: #D1FAE5;
+    border-color: #6EE7B7;
+}
+
+QPushButton#auto:pressed:enabled {
+    background-color: #A7F3D0;
+}
+
+QPushButton#pause {
+    background-color: #FFFBEB;
+    color: #B45309;
+}
+
+QPushButton#pause:hover:enabled {
+    background-color: #FEF3C7;
+    border-color: #FCD34D;
+}
+
+QPushButton#pause:pressed:enabled {
+    background-color: #FDE68A;
+}
+
+QPushButton#reset {
+    background-color: #FFF1F2;
+    color: #BE123C;
+}
+
+QPushButton#reset:hover:enabled {
+    background-color: #FFE4E6;
+    border-color: #FDA4AF;
+}
+
+QPushButton#reset:pressed:enabled {
+    background-color: #FECDD3;
+}
+
+QPushButton#check {
+    background-color: #F5F3FF;
+    color: #6D28D9;
+}
+
+QPushButton#check:hover:enabled {
+    background-color: #EDE9FE;
+    border-color: #C4B5FD;
+}
+
+QPushButton#check:pressed:enabled {
+    background-color: #DDD6FE;
+}
+
+QPushButton#hint {
+    background-color: #FEFCE8;
+    color: #A16207;
+}
+
+QPushButton#hint:hover:enabled {
+    background-color: #FEF9C3;
+    border-color: #FDE047;
+}
+
+QPushButton#hint:pressed:enabled {
+    background-color: #FEF08A;
+}
+
+/* ----- Bảng chọn số ----- */
+
+QPushButton#number {
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    color: #1E3A8A;
+    font-size: 28px;
+    font-weight: 600;
+    padding: 0px;
+}
+
+QPushButton#number:hover:enabled {
+    background-color: #EFF6FF;
+    border-color: #93C5FD;
+}
+
+QPushButton#number:pressed:enabled {
+    background-color: #DBEAFE;
+}
+
+QPushButton#erase {
+    background-color: #FFF1F2;
+    border: 1px solid #FECDD3;
+    color: #BE123C;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+QPushButton#erase:hover:enabled {
+    background-color: #FFE4E6;
+    border-color: #FDA4AF;
+}
+
+QPushButton#erase:pressed:enabled {
+    background-color: #FECDD3;
+}
+
+/* ----- Hàng công tắc hiện ứng viên ----- */
+
+QFrame#switchRow {
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+}
+
+QFrame#switchRow:hover {
+    background-color: #F8FBFF;
+    border-color: #BFDBFE;
+}
+
+QLabel#switchLabel {
+    background-color: transparent;
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1E293B;
+}
+
+QLabel#switchHint {
+    background-color: transparent;
+    border: none;
+    font-size: 11px;
+    color: #64748B;
+}
+
+QLabel#switchState {
+    background-color: #E2E8F0;
+    color: #64748B;
+    border: none;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 28px;
+}
+
+QLabel#switchState[bat="true"] {
+    background-color: #DBEAFE;
+    color: #1D4ED8;
+}
+
+QCheckBox#candidateSwitch {
+    background-color: transparent;
+    spacing: 0px;
+    outline: none;
+}
+
+QCheckBox#candidateSwitch::indicator {
+    width: 48px;
+    height: 28px;
+    image: url(@ASSETS@/switch_off.svg);
+}
+
+QCheckBox#candidateSwitch::indicator:checked {
+    image: url(@ASSETS@/switch_on.svg);
+}
+
+QCheckBox#candidateSwitch::indicator:hover {
+    image: url(@ASSETS@/switch_off_hover.svg);
+}
+
+QCheckBox#candidateSwitch::indicator:checked:hover {
+    image: url(@ASSETS@/switch_on_hover.svg);
+}

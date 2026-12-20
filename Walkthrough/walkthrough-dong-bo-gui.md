@@ -1,6 +1,6 @@
 # Walkthrough: Đồng bộ giao diện PySide6 vào dự án
 
-Cập nhật: 2026-12-20 (đưa hiển thị ứng viên thành công tắc mặc định tắt; làm rõ tô sáng các ô cùng số khi chọn ô có số; ghi nhận hoãn thanh tốc độ Auto và không cần bản đồ độ bão hòa). Trạng thái: **đã kéo commit `776ed41` (“Add Sudoku GUI”) từ `origin/main`, đã sửa mục 3.1 trong Google Doc, đã đồng bộ dữ liệu UML, đã bổ sung chọn kiểu phá hòa, đã sửa nhóm lỗi giao diện 1–7, đã chỉnh công tắc ứng viên và màu tô sáng, đã chạy thử lại.**
+Cập nhật: 2026-12-20 (tái cấu trúc lớn giao diện: QSS tập trung `theme.qss`, bố cục thẻ ba cột, công tắc SVG rõ ràng, bỏ nền pastel theo từng chữ số và đổi bảng màu theo trạng thái; ghi nhận hoãn thanh tốc độ Auto và không cần bản đồ độ bão hòa). Trạng thái: **đã kéo commit `776ed41` (“Add Sudoku GUI”), đã sửa mục 3.1 trong Google Doc, đã đồng bộ dữ liệu UML, đã sửa nhóm lỗi giao diện 1–7, đã thêm công tắc ứng viên và tái cấu trúc giao diện; đã chạy thử lại.**
 
 Tài liệu này ghi lại đợt chỉnh sửa khi bạn của bạn thêm gói `gui/`, đồng thời là hướng dẫn chạy **chương trình chính** (`gui/main.py`) để dùng cho báo cáo và demo. Bản thiết kế ban đầu vẫn nằm ở `Walkthrough/walkthrough-gui.md`; khi hai tài liệu khác nhau thì bản thực tế trong `gui/` và tài liệu này đúng hơn.
 
@@ -59,19 +59,20 @@ Vì vậy chiều phụ thuộc thực tế là: **gói giao diện dùng gói h
 
 ### 2.3. Chức năng đang có trên giao diện
 
-Bố cục: bên trái là bàn cờ; cột giữa có khung “Quá trình giải” và bảng nhập số; bên phải có bảng thống kê (ẩn/hiện bằng nút ☰) và bảng điều khiển.
+Bố cục mới: thanh tiêu đề trên cùng (tên chương trình, dòng phụ đề, nút ☰ ẩn/hiện thống kê); bên trái là thẻ bàn cờ; cột giữa gồm thẻ “Quá trình giải” và thẻ bảng chọn số; bên phải gồm bảng thống kê (ẩn mặc định) và thẻ điều khiển dạng cuộn.
 
 | Chức năng | Cách hoạt động |
 |---|---|
-| Bàn cờ khởi động | Hiển thị sẵn đề mẫu 30 ô cho sẵn của chương 2 (cùng đề trong `BoardView.__init__`) |
-| Chọn ô | Bấm chuột vào ô: hàng, cột, khối 3×3 tô nền xanh rất nhạt; ô đang chọn nền xanh đậm hơn kèm viền xanh; nếu ô đang chọn có số thì **mọi ô cùng số trên bàn được tô vàng** để thấy rõ |
+| Bàn cờ khởi động | Nền trắng trung tính, hiển thị sẵn đề mẫu 30 ô cho sẵn của chương 2 (cùng đề trong `BoardView.__init__`); không còn nền pastel theo từng chữ số |
+| Chọn ô | Hàng, cột, khối 3×3 tô xanh rất nhạt `#F1F6FF`; ô đang chọn nền xanh đậm `#2563EB`, chữ trắng, viền `#1E3A8A`; nếu ô đang chọn có số thì **mọi ô cùng số trên bàn được tô vàng `#FFD43B`**, chữ đậm tối |
 | Nhập số | Bấm nút số trên `NumberPad` hoặc gõ phím 1–9 khi bàn cờ đang có focus |
 | Xóa số | Nút “Xóa số” hoặc phím Backspace/Delete; chỉ xóa được ô người dùng tự nhập |
-| Ô cho sẵn | Không cho nhập đè |
-| Ô của bộ giải | Tô nền xanh nhạt (`#DDF2E1`), chữ xanh; không cho người dùng sửa |
-| Ô gợi ý | Tô nền vàng (`#FFF0B3`); không cho người dùng sửa |
-| Ô trùng số | Tô nền đỏ sẫm (`#862626`) ở mọi ô có số trùng trong hàng, cột hoặc khối 3×3 |
-| Ứng viên (công tắc) | Công tắc “Hiện số ứng viên” trong `ControlPanel`, **mặc định tắt**; khi bật, mỗi ô trống hiển thị các chữ số nhỏ 1–9 còn hợp lệ, xếp vào 9 vị trí lưới 3×3; tự tính lại mỗi lần vẽ nên cập nhật ngay sau mọi thao tác |
+| Ô cho sẵn | Nền trắng, chữ đậm `#0F172A`; không cho nhập đè |
+| Ô người dùng nhập | Chữ xanh `#1D4ED8` để phân biệt với số cho sẵn |
+| Ô của bộ giải | Nền xanh rất nhạt `#ECFDF5`, chữ xanh `#047857`; không cho người dùng sửa |
+| Ô gợi ý | Nền cam rất nhạt `#FFF7ED`, chữ nâu cam `#C2410C`; không cho người dùng sửa |
+| Ô trùng số | Nền đỏ `#DC2626`, chữ trắng đậm ở mọi ô có số trùng trong hàng, cột hoặc khối 3×3 |
+| Ứng viên (công tắc) | Công tắc “Hiện số ứng viên” dạng pill switch (SVG + QSS) trong `ControlPanel`, **mặc định tắt**; khi bật, mỗi ô trống hiển thị các chữ số nhỏ 1–9 còn hợp lệ, xếp vào 9 vị trí lưới 3×3; tự tính lại mỗi lần vẽ nên cập nhật ngay sau mọi thao tác |
 | Nhập đề | Gõ chuỗi 81 ký tự (`0`–`9` và dấu `.`) vào ô “ĐỀ SUDOKU” rồi bấm “Nhập đề Sudoku”; sai độ dài/ký tự sẽ báo lỗi |
 | New Game | Đọc `data/puzzle_bank.txt` (nếu chưa có) rồi chọn ngẫu nhiên một đề trong toàn bộ layer 1–33 |
 | Chọn thuật toán | Ô chọn được nạp từ `SolverFactory.allKinds()`: 4 thuật toán |
@@ -153,26 +154,46 @@ Các nút và ô chọn được cập nhật tập trung bởi `_cap_nhat_nut_d
 | Đang Auto | Tắt | Tắt | Bật | Khóa | Khóa |
 | Đã kết thúc | Tắt | Tắt | Tắt | Mở | Cho phép (chỉ sửa ô người dùng) |
 
-### 2.6. Công tắc hiển thị ứng viên và làm rõ ô cùng số (2026-12-20)
+### 2.6. Công tắc hiển thị ứng viên dạng switch và bảng màu theo trạng thái (2026-12-20)
 
 **Công tắc ứng viên:**
 
-- Thêm `QCheckBox` `chk_ung_vien` (“Hiện số ứng viên”) trong `ControlPanel`, mặc định **tắt**; `MainWindow` nối `toggled` với `cap_nhat_hien_ung_vien(bat)` để đặt `BoardView.hien_ung_vien` và gọi `board.update()`.
-- `BoardView._tinh_ung_vien()` trả về ma trận 9×9: ô đã điền là `()`, ô trống là tuple các chữ số 1–9 chưa xuất hiện trong hàng, cột hoặc khối 3×3 chứa ô.
-- Cách tính dùng ba mảng bitmask `hang_da_dung`, `cot_da_dung`, `khoi_da_dung`; $O(81)$; đo thử khoảng **0,21 ms/lần tính**.
-- Trong `paintEvent`, chỉ khi `hien_ung_vien` đúng mới gọi `_tinh_ung_vien()` và vẽ các chữ số ứng viên cỡ nhỏ theo lưới 3×3, màu xám đậm `#475569`; cỡ chữ `max(7, int(o * 0.19))`. Khi tắt, bàn cờ không vẽ gì thêm và không tốn phép tính ứng viên.
-- Vì tính lại từ `self.board` mỗi lần vẽ, danh sách ứng viên tự cập nhật sau mọi thay đổi bàn cờ (nhập/xóa số, Step/Auto, lùi, Gợi ý, Reset, nạp đề) mà không cần thêm trạng thái hay sửa engine. Trạng thái công tắc được giữ khi đổi đề/đặt lại.
+- `ControlPanel` có hàng `QFrame#switchRow` gồm nhãn **“Hiện số ứng viên”**, dòng phụ “Các chữ số còn hợp lệ trong ô trống”, nhãn trạng thái “Tắt”/“Bật” và `QCheckBox#candidateSwitch`; `chk_ung_vien` **mặc định tắt**.
+- `QCheckBox::indicator` được tạo kiểu bằng QSS với 4 SVG trong `gui/assets/`: bật/tắt thường và khi rê chuột; kích thước 48×28, nút gạt tròn, dễ nhận ra là công tắc. Nhãn trạng thái đổi theo dynamic property `bat` để đổi màu nền/chữ.
+- `MainWindow` nối `toggled` với `cap_nhat_hien_ung_vien(bat)` để đặt `BoardView.hien_ung_vien` và gọi `board.update()`.
+- `BoardView._tinh_ung_vien()` trả về ma trận 9×9: ô đã điền là `()`, ô trống là tuple các chữ số 1–9 chưa xuất hiện trong hàng, cột hoặc khối 3×3 chứa ô; tính bằng ba mảng bitmask hàng/cột/khối, $O(81)$, đo thử khoảng **0,21 ms/lần tính**.
+- Trong `paintEvent`, chỉ khi `hien_ung_vien` đúng mới gọi `_tinh_ung_vien()` và vẽ ứng viên theo lưới 3×3, cỡ `max(7, int(o * 0.19))`, màu `#64748B` (trong ô đang chọn màu `#DBEAFE`). Khi tắt không tính và không vẽ ứng viên.
+- Vì tính lại từ `self.board` mỗi lần vẽ, ứng viên tự cập nhật sau mọi thay đổi bàn cờ; trạng thái công tắc được giữ khi đổi đề/đặt lại.
 
-**Làm rõ màu khi chọn ô có số:**
+**Bảng màu theo trạng thái (bỏ `bang_mau` pastel theo chữ số):**
 
-- Thứ tự tô nền được chỉnh lại để các ô cùng số với ô đang chọn không bị nền xanh của ô bộ giải/ô gợi ý che mất:
-  - hàng, cột, khối 3×3: `#E8F0FE`;
-  - ô bộ giải: `#DDF2E1`, ô gợi ý: `#FFF0B3`;
-  - **các ô cùng số với ô đang chọn:** tô vàng `#FFE082` và chữ đậm màu tối `#1F2937` (ưu tiên sau ô bộ giải/ô gợi ý);
-  - **ô đang chọn:** nền `#A8C7FA` và viền xanh `#2563EB` vẽ sau lưới; chữ đậm màu `#0B2545`;
-  - ô trùng số vẫn ưu tiên nền đỏ `#862626`.
-- Chữ số ô gợi ý đổi sang màu nâu cam `#92400E` để phân biệt với số cho sẵn; số bộ giải giữ xanh `#16834A`.
-- Khi bỏ chọn ô (bấm ra ngoài bàn cờ), các tô sáng trên tự mất.
+| Trạng thái ô | Nền | Chữ | Ghi chú |
+|---|---|---|---|
+| Trống / cho sẵn | `#FFFFFF` | cho sẵn `#0F172A` đậm | Không còn 9 màu pastel theo chữ số |
+| Người dùng nhập | `#FFFFFF` | `#1D4ED8` semi-bold | Phân biệt với số cho sẵn |
+| Bộ giải điền | `#ECFDF5` | `#047857` semi-bold | Ưu tiên khi không trùng nhóm tô sáng |
+| Gợi ý | `#FFF7ED` | `#C2410C` semi-bold | |
+| Hàng/cột/khối đang chọn | `#F1F6FF` | giữ màu chữ | Nền xanh rất nhạt |
+| **Cùng số với ô đang chọn** | **`#FFD43B`** | **`#0F172A` đậm** | Ghi đè nền bộ giải/gợi ý để thấy rõ |
+| **Ô đang chọn** | **`#2563EB`** | **`#FFFFFF` đậm** | Viền `#1E3A8A` vẽ sau lưới, luôn hiện kể cả ô bộ giải/gợi ý |
+| Trùng số | `#DC2626` | `#FFFFFF` đậm | Ưu tiên cuối cùng |
+| Ứng viên (khi bật) | theo nền ô | `#64748B` / `#DBEAFE` | Cỡ nhỏ |
+
+Các màu, kích thước và bo góc của widget được gom về `gui/theme.qss`; bảng màu canvas của bàn cờ định nghĩa bằng hằng số ở đầu `gui/board_view.py`.
+
+### 2.7. Tái cấu trúc lớn giao diện (2026-12-20)
+
+- **QSS tập trung:**
+  - Thêm `gui/theme.qss` chứa toàn bộ màu sắc, bo góc, khoảng cách, trạng thái hover/focus/pressed/disabled cho nút, ô nhập, ô chọn, nhãn, thanh cuộn, thẻ nền và công tắc.
+  - Thêm `gui/theme.py` với `nap_theme()` (đọc `theme.qss`, thay `@ASSETS@` bằng đường dẫn tuyệt đối của `gui/assets/`, có `@lru_cache`) và `MainWindow` gọi `self.setStyleSheet(nap_theme())`.
+  - Xóa toàn bộ `setStyleSheet` inline trong `main.py`, `control_panel.py`, `number_pad.py`, `stats_panel.py`; các widget dùng `objectName` để QSS chọn.
+  - Thêm `gui/assets/switch_off.svg`, `switch_on.svg`, `switch_off_hover.svg`, `switch_on_hover.svg`.
+- **Bố cục mới (`gui/main.py`):**
+  - Cửa sổ mặc định 1200×800, nền `#EEF2F8`; thanh tiêu đề có tên “Sudoku - Graph Coloring”, phụ đề “Tô màu đồ thị · Quan sát từng bước và so sánh thuật toán” và nút ☰.
+  - Ba cột: thẻ bàn cờ bên trái (`boardCard`), cột giữa 300 px gồm thẻ `processPanel` và `numberPad`, cột phải 300 px gồm `statsPanel` (ẩn mặc định) và thẻ `panelCard` chứa `ControlPanel`.
+  - Các thẻ nền trắng, viền `#E2E8F0`, bo góc 16 px; thanh trạng thái nền trắng có viền trên.
+- **Sửa tràn ngang bảng điều khiển:** `QComboBox` dùng `AdjustToMinimumContentsLengthWithIcon` + `minimumContentsLength(8)`; nhãn trong hàng công tắc bật `wordWrap` và size policy phù hợp để nội dung co theo chiều rộng viewport (đo offscreen: viewport 298 px, nội dung 298 px, không còn widget tràn).
+- **Màu bàn cờ:** giữ định nghĩa tại `gui/board_view.py` (canvas) và ghi bảng màu ở mục 2.6; `BoardView` không còn `bang_mau`.
 
 ## 3. Khác biệt so với bản thiết kế cũ (`walkthrough-gui.md`)
 
@@ -317,8 +338,11 @@ Trên máy hiện tại (Python 3.13.5, PySide6 6.9.2):
 - Chạy hết bằng Tham lam thứ tự cố định: bảng thống kê ghi “Trạng thái: Bị kẹt”; hộp thoại “Thuật toán đã kết thúc. Bộ giải bị kẹt vì có ô không còn màu hợp lệ.”
 - Kiểm tra ẩn/hiện và truyền kiểu phá hòa (offscreen): `PLAIN_BACKTRACKING` và `GREEDY_FIXED_ORDER` ẩn khung; `DSATUR_BACKTRACKING` và `GREEDY_DSATUR` hiện khung; chọn “Nhiều ô kề chưa tô nhất” rồi Step cho `selector.tieBreak is TieBreak.MOST_UNCOLORED_NEIGHBORS` ở cả hai bộ giải DSATUR; Quay lui thường vẫn dùng `FirstUncoloredSelector`.
 - Kết quả cũ ngày 2026-12-17 (vẫn đúng): một lần New Game cho đề 38 ô cho sẵn; DSATUR giải xong 45 bước; Reset trả về đúng 38 ô; sinh đề mức Dễ ra 37 ô cho sẵn (các số này phụ thuộc đề ngẫu nhiên mỗi lần chạy).
-- Công tắc ứng viên: mặc định tắt (`chk_ung_vien.isChecked() == False`, `BoardView.hien_ung_vien == False`); bật/tắt cập nhật đúng cờ trên `BoardView`; `_tinh_ung_vien()` trên đề mẫu cho ô (0, 2) các ứng viên `(1, 2, 4)`, ô đã điền trả `()`, sau khi đặt số thì ô không còn ứng viên; render pixmap bàn cờ không lỗi; trung bình khoảng 0,21 ms/lần tính.
-- Màu tô sáng: chọn ô (0, 0) có số 5, kiểm tra điểm ảnh render offscreen thấy nền ô đang chọn `#A8C7FA`, ô cùng số (1, 5) nền vàng `#FFE082`, ô cùng hàng khác số nền `#E8F0FE`.
+- Công tắc ứng viên: mặc định tắt (`chk_ung_vien.isChecked() == False`, `BoardView.hien_ung_vien == False`); bật/tắt cập nhật đúng cờ trên `BoardView` và nhãn “Tắt”/“Bật”; `_tinh_ung_vien()` trên đề mẫu cho ô (0, 2) các ứng viên `(1, 2, 4)`, ô đã điền trả `()`, sau khi đặt số thì ô không còn ứng viên; trung bình khoảng 0,21 ms/lần tính.
+- Công tắc dạng switch SVG: kích thước 48×28; ảnh render offscreen có rãnh xám `#CBD5E1` khi tắt và xanh `#2563EB` khi bật, nút gạt tròn di chuyển sang phải; nhãn trạng thái đổi “Tắt” → “Bật”.
+- Màu bàn cờ kiểm tra bằng điểm ảnh render offscreen: chọn ô (0, 0) có số 5 → ô đang chọn nền `#2563EB`, ô cùng số (1, 5) nền vàng `#FFD43B`, ô cùng hàng khác số nền `#F1F6FF`, ô xa không liên quan nền `#FFFFFF`; đặt số trùng ở (0, 1) → ô nền đỏ `#DC2626`.
+- Bố cục sau tái cấu trúc: cửa sổ 1200×800; viewport bảng điều khiển 298 px và nội dung 298 px (trước khi sửa là 380 px gây tràn ngang); không còn widget con nào vượt quá chiều rộng nội dung.
+- Luồng chức năng kiểm tra lại sau tái cấu trúc: trạng thái nút ban đầu, Độ khó → NEW GAME, khóa thuật toán/bàn cờ khi giải, Auto với đề xung đột tự dừng, Gợi ý khi Auto, Gợi ý khi đủ 81 ô, DSATUR kết thúc “Đã giải xong”, ẩn/hiện bảng thống kê — tất cả đạt.
 - Trang UML: dữ liệu hợp lệ (35 lớp, 56 quan hệ, 6 gói); `node --check` không báo lỗi cú pháp cho `common.js`, `diagram.js`, `main.js`.
 
 Các con số ô cho sẵn/bước ở trên chỉ là kết quả chạy thử với đề ngẫu nhiên, không dùng làm số liệu báo cáo. Số liệu báo cáo phải lấy từ `BenchmarkRunner` / kịch bản đo ở Chương 4.
@@ -338,17 +362,17 @@ Cập nhật: 2026-12-20. Từ đợt này trở đi, mọi gợi ý cải thi�
 
 ### 9.1. Hiển thị và trải nghiệm cơ bản
 
-- ☐ **Tương phản ô lỗi:** ô trùng số đang có nền đỏ sẫm `#862626` nhưng chữ vẫn tối; xét đổi chữ trắng cho ô nằm trong `tim_o_trung()` (vẫn để xét sau theo yêu cầu).
-- ☐ **Phân biệt ô người dùng và ô cho sẵn:** hiện cả hai cùng nền màu theo chữ số và cùng chữ đậm; xét cho ô người dùng màu chữ hoặc nền khác nhẹ (vẫn để xét sau theo yêu cầu).
-- ☑ **Tô sáng ô đang chọn** kể cả khi ô đó là ô bộ giải hoặc ô gợi ý — đã làm 2026-12-20 (nền `#A8C7FA` + viền xanh `#2563EB`).
-- ☑ **Làm rõ các ô cùng số với ô đang chọn** — đã làm 2026-12-20 (nền vàng `#FFE082`, chữ đậm tối; ưu tiên sau nền bộ giải/gợi ý).
+- ☑ **Tương phản ô lỗi:** đã làm 2026-12-20 — ô trùng số nền `#DC2626`, chữ trắng đậm.
+- ☑ **Phân biệt ô người dùng và ô cho sẵn:** đã làm 2026-12-20 — số người dùng nhập màu xanh `#1D4ED8`, số cho sẵn màu tối `#0F172A`; bỏ nền pastel theo chữ số.
+- ☑ **Tô sáng ô đang chọn** kể cả khi ô đó là ô bộ giải hoặc ô gợi ý — đã làm 2026-12-20; tái cấu trúc lại thành nền `#2563EB`, chữ trắng, viền `#1E3A8A`.
+- ☑ **Làm rõ các ô cùng số với ô đang chọn** — đã làm 2026-12-20; tái cấu trúc thành nền vàng `#FFD43B`, chữ đậm tối, ưu tiên sau nền bộ giải/gợi ý.
 - ☐ **Câu trạng thái kết thúc ngắn trên `statusBar()`** sau khi giải xong/kẹt/vô nghiệm, để người xem không bỏ lỡ hộp thoại.
 - ☐ **Lịch sử/hoàn tác nước người dùng nhập** và xác nhận trước khi Reset/Đề mới nếu bàn cờ đã bị sửa.
 
 ### 9.2. Tăng giá trị minh họa thuật toán
 
 - ☐ **Hiển thị sự kiện gần nhất sau mỗi bước:** dùng `StepEvent` trả về từ `solver.step()` (`ASSIGN`, `UNASSIGN`, `SOLUTION_FOUND`, `FINISHED`).
-- ☑ **Hiển thị số ứng viên dạng công tắc bật/tắt** trong ô trống — đã làm 2026-12-20 (`chk_ung_vien` mặc định tắt + `BoardView.hien_ung_vien`; khi bật mới gọi `BoardView._tinh_ung_vien()` và vẽ lưới 3×3).
+- ☑ **Hiển thị số ứng viên dạng công tắc bật/tắt** trong ô trống — đã làm 2026-12-20; tái cấu trúc thành pill switch SVG + QSS trong hàng `switchRow`, nhãn trạng thái “Tắt”/“Bật”, mặc định tắt; khi bật mới gọi `BoardView._tinh_ung_vien()` và vẽ lưới 3×3.
 - ☐ **Thanh tốc độ Auto:** `QSlider`/`QSpinBox` nối với `timer.setInterval(...)` (ví dụ 50–1000 ms). **Để đó, chưa làm theo yêu cầu 2026-12-20.**
 - ☐ **Dòng lý do từng bước và `StepExplainer`:** suy ra lý do từ API công khai, không sửa engine (thiết kế ở `walkthrough-gui.md` mục 6.4–6.5).
 - ☐ **Bảng các lần đoán đang mở** trong `StatsPanel` (ngăn xếp dựng từ `ASSIGN`/`UNASSIGN`; thiết kế ở `walkthrough-gui.md` mục 6.6).
@@ -364,8 +388,8 @@ Cập nhật: 2026-12-20. Từ đợt này trở đi, mọi gợi ý cải thi�
 
 ### 9.4. Dọn mã, kiểm thử và tài liệu
 
-- ☐ **Tách `gui/main.py`** thành các nhóm phương thức ngắn hơn (trạng thái giải, nạp đề, tương tác bàn cờ, kiểm tra).
-- ☐ **Gom CSS lặp** trong `control_panel.py`/`stats_panel.py` về một chỗ hoặc đặt tên object style rõ hơn.
+- ☐ **Tách `gui/main.py`** thành các nhóm phương thức ngắn hơn (trạng thái giải, nạp đề, tương tác bàn cờ, kiểm tra) — đã tách phần dựng giao diện trong `__init__` thành các khối và file `theme.*`, nhưng các phương thức xử lý vẫn nằm trong `main.py`.
+- ☑ **Gom CSS lặp** trong `control_panel.py`/`stats_panel.py` về một chỗ — đã làm 2026-12-20 (`gui/theme.qss`, `gui/theme.py`, `gui/assets/switch_*.svg`).
 - ☐ **Gắn dữ liệu `Difficulty` trực tiếp vào `combo_do_kho`** thay cho danh sách ánh xạ theo chỉ số trong `main.py`.
 - ☐ **Thêm script kiểm thử GUI headless** cố định trong repo cho các trạng thái nút/khóa thao tác.
 - ☐ **Chụp ảnh giao diện thật cho Chương 4** (giao diện chính, đang giải, gợi ý, kiểm tra, bảng thống kê, tạo đề).
@@ -375,3 +399,4 @@ Cập nhật: 2026-12-20. Từ đợt này trở đi, mọi gợi ý cải thi�
 
 - **Nhãn tiếng Anh:** theo yêu cầu, giữ nguyên `NEW GAME`, `Step`, `Auto`, `Pause`, `Reset` và tiêu đề “Sudoku - Graph Coloring”; chỉ sửa các chuỗi tiếng Việt thiếu dấu.
 - **Không sửa engine** khi thêm phần minh họa giao diện nếu API công khai đã đủ dùng; nếu buộc phải sửa engine thì ghi rõ lý do và cập nhật tài liệu/UML.
+- **Phong cách mã giao diện (từ 2026-12-20):** viết clean, chỉn chu; gom màu sắc/kích thước/trạng thái vào `gui/theme.qss` và dùng `objectName`/dynamic property thay vì `setStyleSheet` inline; mọi cải thiện chưa làm phải ghi vào backlog mục 9.

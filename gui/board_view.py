@@ -3,6 +3,28 @@ from PySide6.QtWidgets import QWidget
 from PySide6.QtGui import QPainter, QPen, QColor, QFont, QBrush
 from PySide6.QtCore import Qt, QRectF
 
+# Bang mau giao dien ban co (tap trung mot cho de de chinh)
+MAU_NGOAI = "#FFFFFF"
+MAU_NEN_O = "#FFFFFF"
+MAU_HANG_COT = "#F1F6FF"
+MAU_NEN_BO_GIAI = "#ECFDF5"
+MAU_NEN_GOI_Y = "#FFF7ED"
+MAU_CUNG_SO = "#FFD43B"
+MAU_O_CHON = "#2563EB"
+MAU_VIEN_O_CHON = "#1E3A8A"
+MAU_LOI = "#DC2626"
+MAU_CHU_CHO_SAN = "#0F172A"
+MAU_CHU_NGUOI_DUNG = "#1D4ED8"
+MAU_CHU_BO_GIAI = "#047857"
+MAU_CHU_GOI_Y = "#C2410C"
+MAU_CHU_CUNG_SO = "#0F172A"
+MAU_CHU_O_CHON = "#FFFFFF"
+MAU_CHU_LOI = "#FFFFFF"
+MAU_UNG_VIEN = "#64748B"
+MAU_UNG_VIEN_O_CHON = "#DBEAFE"
+MAU_LUOI_MANH = "#D7DFEB"
+MAU_LUOI_DAM = "#334155"
+
 
 class BoardView(QWidget):
     def __init__(self):
@@ -30,19 +52,6 @@ class BoardView(QWidget):
 
         # Cac o duoc chuong trinh goi y
         self.hint_cells = set()
-
-        # Bang mau cho 9 gia tri Sudoku
-        self.bang_mau = {
-            1: "#FADBD8",
-            2: "#FDEBD0",
-            3: "#FCF3CF",
-            4: "#D5F5E3",
-            5: "#D6EAF8",
-            6: "#D6DBDF",
-            7: "#E8DAEF",
-            8: "#D4E6F1",
-            9: "#F5CBA7"
-        }
 
         # Bat/tat hien thi so ung vien trong cac o trong
         self.hien_ung_vien = False
@@ -104,43 +113,26 @@ class BoardView(QWidget):
 
     def paintEvent(self, event):
         painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-        painter.setRenderHint(
-            QPainter.RenderHint.Antialiasing
-        )
-
-        # Mau nen toan bo khu vuc
-        painter.fillRect(
-            self.rect(),
-            QColor("#F4F6FA")
-        )
+        # Ve khu vuc trong cua BoardView (nam trong the trang)
+        painter.fillRect(self.rect(), QColor(MAU_NGOAI))
 
         # Tinh kich thuoc ban co
-        kich_thuoc = min(
-            self.width(),
-            self.height()
-        ) * 0.90
-
+        kich_thuoc = min(self.width(), self.height()) * 0.90
         o = kich_thuoc / 9
-
         x = (self.width() - kich_thuoc) / 2
         y = (self.height() - kich_thuoc) / 2
 
         # Ve nen trang cua ban co
-        ban_co = QRectF(
-            x, y, kich_thuoc, kich_thuoc
-        )
+        ban_co = QRectF(x, y, kich_thuoc, kich_thuoc)
+        painter.fillRect(ban_co, QColor(MAU_NEN_O))
 
-        painter.fillRect(
-            ban_co,
-            QColor("#FFFFFF")
-        )
         # Tim cac o co so bi trung
         cac_o_loi = self.tim_o_trung()
 
         # Lay gia tri o dang chon
         so_dang_chon = None
-
         if self.selected_cell is not None:
             hang_chon, cot_chon = self.selected_cell
             so_dang_chon = self.board[hang_chon][cot_chon]
@@ -148,47 +140,29 @@ class BoardView(QWidget):
         # Ve mau nen cac o
         for i in range(9):
             for j in range(9):
-
-                x_o = x + j * o
-                y_o = y + i * o
-
-                o_vuong = QRectF(
-                    x_o, y_o, o, o
-                )
-
+                o_vuong = QRectF(x + j * o, y + i * o, o, o)
                 gia_tri = self.board[i][j]
-
-                # Mac dinh nen trang
-                mau_nen = QColor("#FFFFFF")
-
-                # To mau theo gia tri Sudoku
-                if gia_tri != 0:
-                    mau_nen = QColor(
-                        self.bang_mau[gia_tri]
-                    )
+                mau_nen = QColor(MAU_NEN_O)
 
                 # Lam noi bat cung hang, cot va khoi 3x3
                 if self.selected_cell is not None:
                     hang_chon, cot_chon = self.selected_cell
-
                     cung_hang = i == hang_chon
                     cung_cot = j == cot_chon
-
                     cung_khoi = (
                         i // 3 == hang_chon // 3
                         and j // 3 == cot_chon // 3
                     )
-
                     if cung_hang or cung_cot or cung_khoi:
-                        mau_nen = QColor("#E8F0FE")
+                        mau_nen = QColor(MAU_HANG_COT)
 
                 # O do thuat toan dien
                 if (i, j) in self.solver_cells:
-                    mau_nen = QColor("#DDF2E1")
+                    mau_nen = QColor(MAU_NEN_BO_GIAI)
 
                 # O duoc goi y
                 if (i, j) in self.hint_cells:
-                    mau_nen = QColor("#FFF0B3")
+                    mau_nen = QColor(MAU_NEN_GOI_Y)
 
                 # Cac o cung so voi o dang chon: to vang ro
                 if (
@@ -196,69 +170,59 @@ class BoardView(QWidget):
                     and so_dang_chon not in (None, 0)
                     and gia_tri == so_dang_chon
                 ):
-                    mau_nen = QColor("#FFE082")
+                    mau_nen = QColor(MAU_CUNG_SO)
 
                 # O dang duoc chon
                 if self.selected_cell == (i, j):
-                    mau_nen = QColor("#A8C7FA")
+                    mau_nen = QColor(MAU_O_CHON)
 
                 # O co so bi trung - uu tien mau do
                 if (i, j) in cac_o_loi:
-                    mau_nen = QColor("#862626")
+                    mau_nen = QColor(MAU_LOI)
 
-                painter.fillRect(
-                    o_vuong,
-                    mau_nen
-                )
+                painter.fillRect(o_vuong, mau_nen)
 
         # Ve cac con so
+        phong_chu = max(13, int(o * 0.42))
+        font_chu = QFont("Segoe UI", phong_chu)
+
         for i in range(9):
             for j in range(9):
-
                 gia_tri = self.board[i][j]
-
                 if gia_tri == 0:
                     continue
 
-                o_vuong = QRectF(
-                    x + j * o,
-                    y + i * o,
-                    o,
-                    o
-                )
-
-                # Phan biet o dang chon, cung so, so bo giai va so goi y
+                o_vuong = QRectF(x + j * o, y + i * o, o, o)
                 cung_so = (
                     so_dang_chon not in (None, 0)
                     and gia_tri == so_dang_chon
                 )
 
-                if self.selected_cell == (i, j):
-                    mau_chu = QColor("#0B2545")
+                if (i, j) in cac_o_loi:
+                    mau_chu = QColor(MAU_CHU_LOI)
+                    do_dam = QFont.Weight.Bold
+                elif self.selected_cell == (i, j):
+                    mau_chu = QColor(MAU_CHU_O_CHON)
                     do_dam = QFont.Weight.Bold
                 elif cung_so:
-                    mau_chu = QColor("#1F2937")
+                    mau_chu = QColor(MAU_CHU_CUNG_SO)
                     do_dam = QFont.Weight.Bold
                 elif (i, j) in self.solver_cells:
-                    mau_chu = QColor("#16834A")
-                    do_dam = QFont.Weight.Medium
+                    mau_chu = QColor(MAU_CHU_BO_GIAI)
+                    do_dam = QFont.Weight.DemiBold
                 elif (i, j) in self.hint_cells:
-                    mau_chu = QColor("#92400E")
-                    do_dam = QFont.Weight.Medium
+                    mau_chu = QColor(MAU_CHU_GOI_Y)
+                    do_dam = QFont.Weight.DemiBold
+                elif (i, j) in self.user_cells:
+                    mau_chu = QColor(MAU_CHU_NGUOI_DUNG)
+                    do_dam = QFont.Weight.DemiBold
                 else:
-                    mau_chu = QColor("#263238")
+                    mau_chu = QColor(MAU_CHU_CHO_SAN)
                     do_dam = QFont.Weight.Bold
 
-                phong_chu = max(
-                    12, int(o * 0.40)
-                )
-
-                font = QFont("Arial", phong_chu)
-                font.setWeight(do_dam)
-
-                painter.setFont(font)
+                font_chu.setWeight(do_dam)
+                painter.setFont(font_chu)
                 painter.setPen(mau_chu)
-
                 painter.drawText(
                     o_vuong,
                     Qt.AlignmentFlag.AlignCenter,
@@ -269,9 +233,8 @@ class BoardView(QWidget):
         if self.hien_ung_vien:
             ung_vien = self._tinh_ung_vien()
             phong_chu_ung_vien = max(7, int(o * 0.19))
-            font_ung_vien = QFont("Arial", phong_chu_ung_vien)
+            font_ung_vien = QFont("Segoe UI", phong_chu_ung_vien)
             painter.setFont(font_ung_vien)
-            painter.setPen(QColor("#475569"))
 
             le = o * 0.06
             kich_thuoc_con = (o - 2 * le) / 3
@@ -281,6 +244,13 @@ class BoardView(QWidget):
                     cac_so = ung_vien[i][j]
                     if not cac_so:
                         continue
+
+                    mau_ung_vien = (
+                        MAU_UNG_VIEN_O_CHON
+                        if self.selected_cell == (i, j)
+                        else MAU_UNG_VIEN
+                    )
+                    painter.setPen(QColor(mau_ung_vien))
 
                     goc_x = x + j * o + le
                     goc_y = y + i * o + le
@@ -302,34 +272,18 @@ class BoardView(QWidget):
 
         # Ve duong ke ban co
         for i in range(10):
-
             if i % 3 == 0:
-                pen = QPen(
-                    QColor("#344054"),
-                    2.5
-                )
+                painter.setPen(QPen(QColor(MAU_LUOI_DAM), 2.5))
             else:
-                pen = QPen(
-                    QColor("#D0D5DD"),
-                    1
-                )
+                painter.setPen(QPen(QColor(MAU_LUOI_MANH), 1))
 
-            painter.setPen(pen)
-
-            # Duong ngang
             painter.drawLine(
-                int(x),
-                int(y + i * o),
-                int(x + kich_thuoc),
-                int(y + i * o)
+                int(x), int(y + i * o),
+                int(x + kich_thuoc), int(y + i * o)
             )
-
-            # Duong doc
             painter.drawLine(
-                int(x + i * o),
-                int(y),
-                int(x + i * o),
-                int(y + kich_thuoc)
+                int(x + i * o), int(y),
+                int(x + i * o), int(y + kich_thuoc)
             )
 
         # Ve vien o dang chon
@@ -342,7 +296,7 @@ class BoardView(QWidget):
                 o - 3
             )
             painter.setBrush(QBrush(Qt.BrushStyle.NoBrush))
-            painter.setPen(QPen(QColor("#2563EB"), 2))
+            painter.setPen(QPen(QColor(MAU_VIEN_O_CHON), 2))
             painter.drawRect(vien)
 
         painter.end()
