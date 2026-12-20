@@ -55,6 +55,70 @@ QDialog#statsWindow {
     background-color: #F4F6FA;
 }
 
+/* ----- Hop thoai thong bao ----- */
+
+QDialog#messageDialog {
+    background-color: #FFFFFF;
+}
+
+QLabel#dialogBadge {
+    border-radius: 23px;
+    font-size: 24px;
+    font-weight: 700;
+    color: #FFFFFF;
+    background-color: #2563EB;
+    border: none;
+}
+
+QLabel#dialogBadge[loai="success"] {
+    background-color: #059669;
+}
+
+QLabel#dialogBadge[loai="warning"] {
+    background-color: #D97706;
+}
+
+QLabel#dialogBadge[loai="error"] {
+    background-color: #DC2626;
+}
+
+QLabel#dialogTitle {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0F172A;
+    background: transparent;
+}
+
+QLabel#dialogText {
+    font-size: 13px;
+    color: #334155;
+    background: transparent;
+}
+
+QLabel#dialogDetail {
+    font-size: 12px;
+    color: #64748B;
+    background: transparent;
+}
+
+QPushButton#dialogButton {
+    background-color: #2563EB;
+    color: #FFFFFF;
+    font-weight: 700;
+    padding: 9px 22px;
+    border-radius: 10px;
+    min-width: 76px;
+}
+
+QPushButton#dialogButton:hover {
+    background-color: #1D4ED8;
+    border-color: #1D4ED8;
+}
+
+QPushButton#dialogButton:pressed {
+    background-color: #1E40AF;
+}
+
 /* ----- Thanh tiêu đề ----- */
 
 QFrame#appHeader {

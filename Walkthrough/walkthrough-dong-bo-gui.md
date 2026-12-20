@@ -1,6 +1,6 @@
 # Walkthrough: Đồng bộ giao diện PySide6 vào dự án
 
-Cập nhật: 2026-12-20 (tái cấu trúc lớn giao diện: QSS tập trung `theme.qss`, bố cục thẻ ba cột, công tắc SVG rõ ràng, bỏ nền pastel theo từng chữ số và đổi bảng màu theo trạng thái; thêm làm nổi ứng viên trùng số và bấm lại để tắt tô sáng; bảng thống kê chuyển ra cửa sổ nhỏ riêng). Trạng thái: **đã kéo commit `776ed41` (“Add Sudoku GUI”), đã sửa mục 3.1 trong Google Doc, đã đồng bộ dữ liệu UML, đã sửa nhóm lỗi giao diện 1–7, đã tái cấu trúc giao diện và đã chạy thử lại.**
+Cập nhật: 2026-12-20 (tái cấu trúc lớn giao diện: QSS tập trung `theme.qss`, bố cục thẻ ba cột, công tắc SVG rõ ràng, bỏ nền pastel theo từng chữ số và đổi bảng màu theo trạng thái; thêm làm nổi ứng viên trùng số và bấm lại để tắt tô sáng; bảng thống kê chuyển ra cửa sổ nhỏ riêng; thay toàn bộ hộp thoại mặc định bằng `ThongBaoDialog` và thêm biểu tượng ứng dụng). Trạng thái: **đã kéo commit `776ed41` (“Add Sudoku GUI”), đã sửa mục 3.1 trong Google Doc, đã đồng bộ dữ liệu UML, đã sửa nhóm lỗi giao diện 1–7, đã tái cấu trúc giao diện và đã chạy thử lại.**
 
 Tài liệu này ghi lại đợt chỉnh sửa khi bạn của bạn thêm gói `gui/`, đồng thời là hướng dẫn chạy **chương trình chính** (`gui/main.py`) để dùng cho báo cáo và demo. Bản thiết kế ban đầu vẫn nằm ở `Walkthrough/walkthrough-gui.md`; khi hai tài liệu khác nhau thì bản thực tế trong `gui/` và tài liệu này đúng hơn.
 
@@ -39,7 +39,8 @@ Trước đây báo cáo ghi “Gói giao diện là phần dự kiến, chưa c
 | `BoardView` | `QWidget` | Tự vẽ bàn cờ bằng `QPainter`, chọn ô, nhập/xóa số, tô đỏ ô trùng |
 | `ControlPanel` | `QScrollArea` | Ô nhập đề, nút New Game/Nhập đề, chọn độ khó, chọn thuật toán, các nút quá trình giải |
 | `NumberPad` | `QWidget` | Lưới 3×3 các nút số 1–9 và nút “Xóa số” |
-| `StatsPanel` | `QWidget` | Hiển thị trạng thái và các bộ đếm; mặc định ẩn |
+| `StatsPanel` | `QWidget` | Hiển thị trạng thái và các bộ đếm trong cửa sổ thống kê riêng |
+| `ThongBaoDialog` | `QDialog` | Hộp thoại thông báo đồng bộ QSS cho các loại info/success/warning/error, thay toàn bộ `QMessageBox` mặc định |
 
 ### 2.2. Phụ thuộc thực tế của gói `gui`
 
@@ -194,6 +195,8 @@ Các màu, kích thước và bo góc của widget được gom về `gui/theme.
   - Cửa sổ mặc định 1200×800, nền `#EEF2F8`; thanh tiêu đề có tên “Sudoku - Graph Coloring”, phụ đề “Tô màu đồ thị · Quan sát từng bước và so sánh thuật toán” và nút ☰.
   - Ba cột: thẻ bàn cờ bên trái (`boardCard`), cột giữa 300 px gồm thẻ `processPanel` và `numberPad`, cột phải 300 px chỉ gồm thẻ `panelCard` chứa `ControlPanel` (bảng thống kê không nằm trong cột này).
   - Bảng thống kê nằm trong `stats_window = QDialog` nhỏ, không chặn, có tiêu đề “Thống kê thuật toán”; nút ☰ mở/đóng cửa sổ, lần đầu căn giữa cửa sổ chính; đóng bằng nút X của cửa sổ cũng được.
+  - **Hộp thoại thông báo mới:** thêm `gui/dialogs.py` với `ThongBaoDialog(QDialog)`, có badge tròn 46×46 phân loại `info` (i, xanh dương `#2563EB`), `success` (✓, xanh lá `#059669`), `warning` (!, cam `#D97706`), `error` (×, đỏ `#DC2626`); tiêu đề đậm, nội dung, dòng chi tiết tùy chọn và nút “Đóng”. Toàn bộ `QMessageBox` trong `gui/main.py` đã được thay bằng `ThongBaoDialog.thong_bao/thanh_cong/canh_bao/loi`, kèm nội dung chi tiết (số ô trống, số ô trùng, số nút/số lần lùi, giá trị gợi ý…).
+  - **Biểu tượng ứng dụng:** thêm `gui/assets/app_icon.svg` (nền xanh gradient, lưới 3×3 cách điệu với ô vàng/xanh lá); `gui/theme.py` có `nap_icon()` (cache) dùng cho QApplication, MainWindow, cửa sổ thống kê, hộp thoại và biểu tượng 44×44 cạnh tiêu đề trên thanh đầu.
   - Các thẻ nền trắng, viền `#E2E8F0`, bo góc 16 px; thanh trạng thái nền trắng có viền trên.
 - **Sửa tràn ngang bảng điều khiển:** `QComboBox` dùng `AdjustToMinimumContentsLengthWithIcon` + `minimumContentsLength(8)`; nhãn trong hàng công tắc bật `wordWrap` và size policy phù hợp để nội dung co theo chiều rộng viewport (đo offscreen: viewport 298 px, nội dung 298 px, không còn widget tràn).
 - **Màu bàn cờ:** giữ định nghĩa tại `gui/board_view.py` (canvas) và ghi bảng màu ở mục 2.6; `BoardView` không còn `bang_mau`.
@@ -240,14 +243,14 @@ Các đoạn vẫn giữ định dạng: `NORMAL_TEXT`, căn đều, 14 pt, giã
 | Tệp | Thay đổi |
 |---|---|
 | `data/meta.json` | Thêm gói `gui` (màu `#ec4899`, tên “Giao diện đồ họa”); thêm chặng đọc 6 “Giao diện đồ họa”; cập nhật mô tả chặng 5; đổi tiêu đề thành “Thiết kế UML của dự án Sudoku (tô màu đồ thị)”; ngày cập nhật 2026-12-17 |
-| `data/classes_gui.json` | Tạo mới 5 lớp: `MainWindow`, `BoardView`, `ControlPanel`, `NumberPad`, `StatsPanel`; bước đọc 30–34; bổ sung `ControlPanel.khung_pha_hoa`, `ControlPanel.combo_pha_hoa`, `MainWindow.cap_nhat_tuy_chon_pha_hoa`; ngày 2026-12-20 bổ sung `BoardView.khoa_nhap`, `BoardView.hien_ung_vien`, `BoardView._tinh_ung_vien`, `ControlPanel.chk_ung_vien`, `MainWindow.cap_nhat_hien_ung_vien` và các phương thức `_mo_ta_ket_qua`, `_cap_nhat_nut_dieu_khien`, `_xoa_trang_thai_giai`, `_chuoi_de_hien_tai`, cập nhật mô tả/ghi chú của `MainWindow` và `BoardView` |
+| `data/classes_gui.json` | Tạo mới 6 lớp: `MainWindow`, `BoardView`, `ControlPanel`, `NumberPad`, `StatsPanel`, `ThongBaoDialog`; bước đọc 30–35; bổ sung `ControlPanel.khung_pha_hoa`, `ControlPanel.combo_pha_hoa`, `MainWindow.cap_nhat_tuy_chon_pha_hoa`; ngày 2026-12-20 bổ sung `BoardView.khoa_nhap`, `BoardView.hien_ung_vien`, `BoardView._tinh_ung_vien`, `ControlPanel.chk_ung_vien`, `MainWindow.cap_nhat_hien_ung_vien`, `ThongBaoDialog` và các phương thức `_mo_ta_ket_qua`, `_cap_nhat_nut_dieu_khien`, `_xoa_trang_thai_giai`, `_chuoi_de_hien_tai`, cập nhật mô tả/ghi chú của `MainWindow`, `BoardView`, `ControlPanel` |
 | `data/classes_support.json` | Bổ sung 3 lớp còn thiếu trong mã: `Difficulty` (enum), `PuzzleBank`, `PuzzleGenerator`; bước đọc 27–29 |
 | `data/relations.json` | Thêm 17 quan hệ: 4 composition từ `MainWindow` tới 4 widget, các phụ thuộc của `MainWindow` vào `SolverFactory`/`Solver`/`PuzzleBank`/`PuzzleGenerator`/`Difficulty`/`Puzzle`/`SolveLimits`/`SolveStatus`, composition `PuzzleBank`–`Puzzle`, 3 phụ thuộc của `PuzzleGenerator`, và phụ thuộc `ControlPanel`–`TieBreak` |
 | `common.js` | Thêm `classes_gui` vào danh sách `FILES` và gộp vào `D.classes` |
 | `index.html`, `main.js` | Đổi tiêu đề trang thành “UML Dự án Sudoku”; tăng phiên bản tệp tĩnh lên `?v=20261217a` để trình duyệt không dùng bản đệm cũ |
 | `README.md` | Cập nhật mô tả dự án và bảng tệp |
 
-Kiểm tra dữ liệu sau khi sửa: 35 lớp (34 lớp có `read > 0` cùng thẻ `BasicTypes`), 56 quan hệ, 6 gói; mọi `from`/`to` của quan hệ đều trỏ tới lớp có thật; `read` của các lớp liên tiếp 1–34; `node --check` không báo lỗi cú pháp cho `common.js`, `diagram.js`, `main.js`.
+Kiểm tra dữ liệu sau khi sửa: 36 lớp (35 lớp có `read > 0` cùng thẻ `BasicTypes`), 57 quan hệ, 6 gói; mọi `from`/`to` của quan hệ đều trỏ tới lớp có thật; `read` của các lớp liên tiếp 1–35; `node --check` không báo lỗi cú pháp cho `common.js`, `diagram.js`, `main.js`.
 
 Lưu ý: trang UML hiện vẫn là **sơ đồ lớp** (thêm lớp giao diện), chưa có **sơ đồ gói** cho Hình 3.1. Muốn xem: chạy `py -m http.server 8000` trong `uml-engine/` rồi mở `http://localhost:8000`.
 
@@ -348,7 +351,9 @@ Trên máy hiện tại (Python 3.13.5, PySide6 6.9.2):
 - Bố cục sau tái cấu trúc: cửa sổ 1200×800; viewport bảng điều khiển 298 px và nội dung 298 px (trước khi sửa là 380 px gây tràn ngang); không còn widget con nào vượt quá chiều rộng nội dung.
 - Cửa sổ thống kê: mặc định ẩn; bấm ☰ mở `stats_window` dạng `QDialog` không chặn (378×319 khi chạy offscreen), `stats_panel` hiện bên trong; chiều cao `ControlPanel` trước và sau khi mở đều 705 px (không đổi bố cục); bấm ☰ lần nữa đóng cửa sổ.
 - Luồng chức năng kiểm tra lại sau tái cấu trúc: trạng thái nút ban đầu, Độ khó → NEW GAME, khóa thuật toán/bàn cờ khi giải, Auto với đề xung đột tự dừng, Gợi ý khi Auto, Gợi ý khi đủ 81 ô, DSATUR kết thúc “Đã giải xong”, ẩn/hiện bảng thống kê — tất cả đạt.
-- Trang UML: dữ liệu hợp lệ (35 lớp, 56 quan hệ, 6 gói); `node --check` không báo lỗi cú pháp cho `common.js`, `diagram.js`, `main.js`.
+- Hộp thoại thông báo: `ThongBaoDialog` hiển thị 420×149 px (offscreen) với badge màu đúng loại (`#2563EB`, `#059669`, `#D97706`, `#DC2626`); toàn bộ lời gọi `QMessageBox` đã được thay thế; kiểm tra các hộp thoại tạo đề, nhập đề lỗi, chưa hoàn thành, gợi ý, kết thúc giải và chúc mừng đều có tiêu đề + nội dung + chi tiết.
+- Biểu tượng ứng dụng: `nap_icon().isNull() == False`; `QIcon.pixmap(64,64)` không rỗng; biểu tượng cửa sổ chính và QApplication đã gắn; ảnh 44×44 cạnh tiêu đề hiển thị.
+- Trang UML: dữ liệu hợp lệ (36 lớp, 57 quan hệ, 6 gói); `node --check` không báo lỗi cú pháp cho `common.js`, `diagram.js`, `main.js`.
 
 Các con số ô cho sẵn/bước ở trên chỉ là kết quả chạy thử với đề ngẫu nhiên, không dùng làm số liệu báo cáo. Số liệu báo cáo phải lấy từ `BenchmarkRunner` / kịch bản đo ở Chương 4.
 

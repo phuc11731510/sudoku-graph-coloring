@@ -5,8 +5,7 @@ from pathlib import Path
 
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QHBoxLayout,
-    QVBoxLayout, QMessageBox, QPushButton, QFrame, QLabel,
-    QDialog
+    QVBoxLayout, QPushButton, QFrame, QLabel, QDialog
 )
 from PySide6.QtCore import QTimer, Qt
 
@@ -14,7 +13,8 @@ from gui.board_view import BoardView
 from gui.control_panel import ControlPanel
 from gui.stats_panel import StatsPanel
 from gui.number_pad import NumberPad
-from gui.theme import nap_theme
+from gui.dialogs import ThongBaoDialog
+from gui.theme import nap_icon, nap_theme
 
 from sudoku_engine.support.puzzle_bank import PuzzleBank
 from sudoku_engine.support.solver_factory import (
@@ -38,6 +38,11 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Sudoku - Graph Coloring")
         self.resize(1200, 800)
         self.setStyleSheet(nap_theme())
+
+        bieu_tuong = nap_icon()
+        self.setWindowIcon(bieu_tuong)
+        if QApplication.instance() is not None:
+            QApplication.instance().setWindowIcon(bieu_tuong)
 
         # Khoi tao cac thanh phan giao dien
         self.board = BoardView()
@@ -64,6 +69,12 @@ class MainWindow(QMainWindow):
         layout_tieu_de = QHBoxLayout(thanh_tieu_de)
         layout_tieu_de.setContentsMargins(4, 0, 4, 0)
         layout_tieu_de.setSpacing(12)
+
+        nhan_bieu_tuong = QLabel()
+        nhan_bieu_tuong.setObjectName("appIcon")
+        nhan_bieu_tuong.setFixedSize(44, 44)
+        nhan_bieu_tuong.setPixmap(bieu_tuong.pixmap(44, 44))
+        layout_tieu_de.addWidget(nhan_bieu_tuong)
 
         nhom_ten = QVBoxLayout()
         nhom_ten.setSpacing(2)
@@ -146,6 +157,7 @@ class MainWindow(QMainWindow):
         self.stats_window.setObjectName("statsWindow")
         self.stats_window.setWindowTitle("Thống kê thuật toán")
         self.stats_window.setModal(False)
+        self.stats_window.setWindowIcon(nap_icon())
         self.stats_window.setWindowFlag(
             Qt.WindowType.WindowContextHelpButtonHint,
             False
@@ -471,9 +483,10 @@ class MainWindow(QMainWindow):
             self._xoa_trang_thai_giai()
 
         except Exception as loi:
-            QMessageBox.warning(
+            ThongBaoDialog.loi(
                 self,
                 "Lỗi nạp đề",
+                "Không thể nạp đề Sudoku.",
                 str(loi)
             )
 
@@ -483,10 +496,11 @@ class MainWindow(QMainWindow):
         try:
             self.board.set_puzzle(chuoi_de)
         except ValueError as loi:
-            QMessageBox.warning(
+            ThongBaoDialog.canh_bao(
                 self,
                 "Lỗi nhập đề",
-                str(loi)
+                "Đề nhập vào không hợp lệ.",
+                f"{loi} Cần nhập đúng 81 ký tự: số 0–9 cho ô đã điền và dấu chấm (.) cho ô trống."
             )
             return
 
@@ -504,10 +518,11 @@ class MainWindow(QMainWindow):
 
                 if self.solver.board() is None:
                     self._xoa_trang_thai_giai()
-                    QMessageBox.warning(
+                    ThongBaoDialog.canh_bao(
                         self,
-                        "Lỗi Sudoku",
-                        "Đề Sudoku không hợp lệ!"
+                        "Đề Sudoku không hợp lệ",
+                        "Các ô cho sẵn đang mâu thuẫn với luật Sudoku.",
+                        "Hãy kiểm tra lại các số trùng trong cùng hàng, cột hoặc khối 3×3."
                     )
                     return
 
@@ -542,10 +557,17 @@ class MainWindow(QMainWindow):
                 )
                 self.timer.stop()
                 self._cap_nhat_nut_dieu_khien()
-                QMessageBox.information(
+                thong_bao = (
+                    ThongBaoDialog.thanh_cong
+                    if ket_qua.status == SolveStatus.SOLVED
+                    else ThongBaoDialog.canh_bao
+                )
+                thong_bao(
                     self,
-                    "Thông báo",
-                    "Thuật toán đã kết thúc. " + mo_ta
+                    "Thuật toán đã kết thúc",
+                    mo_ta,
+                    f"Số nút: {self.solver.stats().nodes} · "
+                    f"Số lần lùi: {self.solver.stats().backtracks}"
                 )
                 return
 
@@ -553,9 +575,10 @@ class MainWindow(QMainWindow):
 
         except Exception as loi:
             self._xoa_trang_thai_giai()
-            QMessageBox.warning(
+            ThongBaoDialog.loi(
                 self,
                 "Lỗi giải Sudoku",
+                "Đã xảy ra lỗi trong quá trình giải.",
                 str(loi)
             )
 
@@ -601,33 +624,36 @@ class MainWindow(QMainWindow):
         bang = self.board.board
 
         # Kiem tra con o trong hay khong
-        for hang in bang:
-            if 0 in hang:
-                QMessageBox.information(
-                    self,
-                    "Chưa hoàn thành",
-                    "Bàn cờ vẫn còn ô trống. "
-                    "Bạn hãy tiếp tục giải nhé!"
-                )
-                return
+        so_o_trong = sum(
+            1 for hang in bang for gia_tri in hang if gia_tri == 0
+        )
+        if so_o_trong > 0:
+            ThongBaoDialog.thong_bao(
+                self,
+                "Chưa hoàn thành",
+                "Bàn cờ vẫn còn ô trống.",
+                f"Hiện còn {so_o_trong} ô trống. Bạn hãy tiếp tục giải nhé!"
+            )
+            return
 
         # Kiem tra cac so co bi trung khong
         cac_o_loi = self.board.tim_o_trung()
 
         if cac_o_loi:
-            QMessageBox.warning(
+            ThongBaoDialog.canh_bao(
                 self,
                 "Sudoku chưa hợp lệ",
-                "Bàn cờ đang có các số bị trùng "
-                "trong hàng, cột hoặc khối 3x3."
+                "Bàn cờ đang có các số bị trùng trong hàng, cột hoặc khối 3×3.",
+                f"Có {len(cac_o_loi)} ô đang bị trùng số. Hãy sửa các ô được tô đỏ."
             )
             return
 
         # Neu du 81 o va khong co so trung
-        QMessageBox.information(
+        ThongBaoDialog.thanh_cong(
             self,
             "Chúc mừng!",
-            "Bạn đã giải Sudoku thành công!"
+            "Bạn đã giải Sudoku thành công!",
+            "Bàn cờ đủ 81 số và không có hai ô kề nhau nào trùng số."
         )
 
     def goi_y_sudoku(self):
@@ -636,20 +662,22 @@ class MainWindow(QMainWindow):
 
         bang = self.board.board
 
-        if self.board.tim_o_trung():
-            QMessageBox.warning(
+        cac_o_loi = self.board.tim_o_trung()
+        if cac_o_loi:
+            ThongBaoDialog.canh_bao(
                 self,
                 "Sudoku không hợp lệ",
-                "Bàn cờ đang có số bị trùng. "
-                "Hãy sửa lỗi trước khi gợi ý!"
+                "Bàn cờ đang có số bị trùng.",
+                f"Có {len(cac_o_loi)} ô trùng số. Hãy sửa lỗi trước khi gợi ý!"
             )
             return
 
         if not any(0 in hang for hang in bang):
-            QMessageBox.information(
+            ThongBaoDialog.thong_bao(
                 self,
-                "Thông báo",
-                "Bàn cờ đã đủ 81 ô, không còn ô trống để gợi ý!"
+                "Không còn ô trống",
+                "Bàn cờ đã đủ 81 ô.",
+                "Không còn ô trống nào để gợi ý."
             )
             return
 
@@ -664,11 +692,11 @@ class MainWindow(QMainWindow):
             )
 
             if ket_qua.status != SolveStatus.SOLVED:
-                QMessageBox.warning(
+                ThongBaoDialog.canh_bao(
                     self,
                     "Không có lời giải",
-                    "Chương trình không tìm được lời giải "
-                    "cho bàn cờ Sudoku này!"
+                    "Chương trình không tìm được lời giải cho bàn cờ hiện tại.",
+                    "Bàn cờ có thể đang xung đột với các số người dùng đã nhập."
                 )
                 return
 
@@ -681,18 +709,20 @@ class MainWindow(QMainWindow):
                         self.board.hint_cells.add((i, j))
                         self.board.update()
 
-                        QMessageBox.information(
+                        ThongBaoDialog.thanh_cong(
                             self,
                             "Gợi ý Sudoku",
-                            f"Chương trình đã gợi ý ô hàng {i + 1}, "
-                            f"cột {j + 1}."
+                            f"Đã điền ô hàng {i + 1}, cột {j + 1} "
+                            f"bằng số {loi_giai[i * 9 + j]}.",
+                            "Ô gợi ý được tô màu cam nhạt để dễ nhận ra."
                         )
                         return
 
         except Exception as loi:
-            QMessageBox.warning(
+            ThongBaoDialog.loi(
                 self,
                 "Lỗi gợi ý",
+                "Không thể thực hiện gợi ý.",
                 str(loi)
             )
             
@@ -729,18 +759,19 @@ class MainWindow(QMainWindow):
             self.board.set_puzzle(chuoi_de)
             self._xoa_trang_thai_giai()
 
-            QMessageBox.information(
+            ThongBaoDialog.thanh_cong(
                 self,
                 "Tạo đề thành công",
-                "Đã tạo đề Sudoku mức độ: "
-                + self.control_panel.combo_do_kho.currentText()
+                "Đã tạo đề Sudoku mức độ "
+                + self.control_panel.combo_do_kho.currentText() + ".",
+                "Đề mới đã được đưa lên bàn cờ và sẵn sàng để giải."
             )
 
         except Exception as loi:
-
-            QMessageBox.warning(
+            ThongBaoDialog.loi(
                 self,
                 "Lỗi tạo đề",
+                "Không thể tạo đề Sudoku mới.",
                 str(loi)
             )
 
