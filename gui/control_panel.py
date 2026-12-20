@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt
 
 from sudoku_engine.search.vertex_selector import TieBreak
+from sudoku_engine.support.puzzle_generator import Difficulty
 
 
 class ControlPanel(QScrollArea):
@@ -56,16 +57,18 @@ class ControlPanel(QScrollArea):
         layout.addWidget(nhan_de)
 
         self.input_de = QLineEdit()
-        self.input_de.setPlaceholderText("Nhập đề gồm 81 ký tự...")
+        self.input_de.setPlaceholderText(
+            "Dán 81 ký tự hoặc để trống để nhập tay..."
+        )
         self.input_de.setMaxLength(81)
         layout.addWidget(self.input_de)
 
-        self.btn_nap_de_mau = QPushButton("NEW GAME")
-        self.btn_nap_de_mau.setObjectName("load")
-        layout.addWidget(self.btn_nap_de_mau)
-
         self.btn_nhap_de = QPushButton("Nhập đề Sudoku")
         self.btn_nhap_de.setObjectName("load")
+        self.btn_nhap_de.setToolTip(
+            "Có chuỗi 81 ký tự: nạp đề từ chuỗi. "
+            "Để trống: tạo bàn cờ trống để nhập đề bằng tay."
+        )
         layout.addWidget(self.btn_nhap_de)
 
     def _tao_khu_vuc_do_kho(self, layout):
@@ -74,18 +77,23 @@ class ControlPanel(QScrollArea):
         layout.addWidget(nhan_do_kho)
 
         self.combo_do_kho = QComboBox()
-        self.combo_do_kho.addItems([
-            "Dễ",
-            "Trung bình",
-            "Khó",
-            "Chuyên gia"
-        ])
+        self.combo_do_kho.addItem("Dễ", Difficulty.EASY)
+        self.combo_do_kho.addItem("Trung bình", Difficulty.MEDIUM)
+        self.combo_do_kho.addItem("Khó", Difficulty.HARD)
+        self.combo_do_kho.addItem("Chuyên gia", Difficulty.EXPERT)
         self._cho_combo_co_gian(self.combo_do_kho)
         layout.addWidget(self.combo_do_kho)
 
-        self.btn_tao_de = QPushButton("Độ khó")
-        self.btn_tao_de.setObjectName("load")
-        layout.addWidget(self.btn_tao_de)
+        goi_y = QLabel(
+            "Chọn độ khó rồi bấm NEW GAME để tạo đề mới."
+        )
+        goi_y.setObjectName("fieldHint")
+        goi_y.setWordWrap(True)
+        layout.addWidget(goi_y)
+
+        self.btn_nap_de_mau = QPushButton("NEW GAME")
+        self.btn_nap_de_mau.setObjectName("load")
+        layout.addWidget(self.btn_nap_de_mau)
 
     def _tao_khu_vuc_thuat_toan(self, layout):
         nhan_thuat_toan = QLabel("THUẬT TOÁN")

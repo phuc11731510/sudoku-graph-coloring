@@ -243,6 +243,13 @@ QFrame#line {
     max-height: 1px;
 }
 
+QLabel#fieldHint {
+    background-color: transparent;
+    border: none;
+    color: #64748B;
+    font-size: 11px;
+}
+
 /* ----- Ô nhập và ô chọn ----- */
 
 QLineEdit,

@@ -1,6 +1,5 @@
 
 import sys
-import random
 from pathlib import Path
 
 from PySide6.QtWidgets import (
@@ -26,13 +25,27 @@ from sudoku_engine.results.solve_result import (
     SolveLimits,
     SolveStatus
 )
-from sudoku_engine.support.puzzle_generator import (
-    PuzzleGenerator,
-    Difficulty
-)
+from sudoku_engine.support.puzzle_generator import PuzzleGenerator
+
+APP_USER_MODEL_ID = "Sudoku.GraphColoring.Desktop.1"
+
+
+def dat_app_user_model_id():
+    """Gán AppUserModelID để Windows dùng biểu tượng riêng trên taskbar thay vì icon Python."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            ctypes.c_wchar_p(APP_USER_MODEL_ID)
+        )
+    except Exception:
+        pass
+
 
 class MainWindow(QMainWindow):
     def __init__(self):
+        dat_app_user_model_id()
         super().__init__()
 
         self.setWindowTitle("Sudoku - Graph Coloring")
@@ -171,12 +184,12 @@ class MainWindow(QMainWindow):
         self.stats_window.hide()
         self._da_mo_thong_ke = False
 
-        # Luu ngan hang de Sudoku
+        # Ngan hang de va bo sinh de theo do kho
         self.puzzle_bank = None
-        self.cac_de_mau = []
-
-        # Bo sinh de theo do kho
         self.puzzle_generator = None
+
+        # Che do nhap de bang tay tren ban co trong
+        self.nhap_de_tay = False
 
         # Bo giai Sudoku
         self.solver = None
@@ -223,9 +236,6 @@ class MainWindow(QMainWindow):
         )
         self.control_panel.btn_pause.clicked.connect(
             self.tam_dung
-        )
-        self.control_panel.btn_tao_de.clicked.connect(
-            self.tao_de_theo_do_kho
         )
 
         # Cong tac hien so ung vien
@@ -287,6 +297,11 @@ class MainWindow(QMainWindow):
         self.solver = None
         self.stats_panel.reset_thong_ke()
         self._cap_nhat_nut_dieu_khien()
+
+    def _dat_nhap_de_tay(self, bat):
+        self.nhap_de_tay = bool(bat)
+        self.board.che_do_nhap_de = self.nhap_de_tay
+        self.board.update()
 
     def _chuoi_de_hien_tai(self):
         return "".join(
@@ -350,6 +365,20 @@ class MainWindow(QMainWindow):
             return
 
         hang, cot = o_dang_chon
+
+        # Che do nhap de bang tay: cho phep xoa ca o da ghi thanh de
+        if self.nhap_de_tay:
+            if self.board.given_board[hang][cot] == 0:
+                self.statusBar().showMessage("Ô này đang trống!", 2500)
+                return
+            self.board.given_board[hang][cot] = 0
+            self.board.board[hang][cot] = 0
+            self.board.user_cells.discard((hang, cot))
+            self.board.update()
+            self.statusBar().showMessage(
+                "Đã xóa số khỏi đề nhập tay.", 2500
+            )
+            return
 
         # Khong cho xoa o de bai
         if self.board.given_board[hang][cot] != 0:
@@ -420,6 +449,29 @@ class MainWindow(QMainWindow):
 
         hang, cot = o_dang_chon
 
+        # Che do nhap de bang tay: ghi/xoa truc tiep o cho san
+        if self.nhap_de_tay:
+            if self.board.given_board[hang][cot] == so:
+                # Bam lai dung so cu -> xoa so
+                self.board.given_board[hang][cot] = 0
+                self.board.board[hang][cot] = 0
+                self.board.user_cells.discard((hang, cot))
+                self.board.update()
+                self.statusBar().showMessage(
+                    f"Đã xóa số ở hàng {hang + 1}, cột {cot + 1}.",
+                    2500
+                )
+            else:
+                self.board.given_board[hang][cot] = so
+                self.board.board[hang][cot] = so
+                self.board.user_cells.discard((hang, cot))
+                self.board.update()
+                self.statusBar().showMessage(
+                    f"Đã ghi số {so} vào hàng {hang + 1}, cột {cot + 1}.",
+                    2500
+                )
+            return
+
         # Khong cho phep sua o de bai ban dau
         if self.board.given_board[hang][cot] != 0:
             self.statusBar().showMessage(
@@ -463,35 +515,45 @@ class MainWindow(QMainWindow):
         try:
             bank = self.nap_ngan_hang_de()
 
-            # Nap danh sach de neu chua co (ke ca khi ngan hang da doc truoc do)
-            if not self.cac_de_mau:
-                cac_layer = bank.layers()
+            if self.puzzle_generator is None:
+                self.puzzle_generator = PuzzleGenerator(bank)
 
-                if not cac_layer:
-                    raise ValueError("Ngân hàng đề đang trống!")
-
-                self.cac_de_mau = bank.inLayers(
-                    cac_layer[0],
-                    cac_layer[-1]
-                )
-
-            de_duoc_chon = random.choice(self.cac_de_mau)
-            chuoi_de = de_duoc_chon.toString()
+            do_kho = self.control_panel.combo_do_kho.currentData()
+            de_moi = self.puzzle_generator.generate(do_kho)
+            chuoi_de = de_moi.toString()
 
             self.control_panel.input_de.setText(chuoi_de)
             self.board.set_puzzle(chuoi_de)
             self._xoa_trang_thai_giai()
+            self._dat_nhap_de_tay(False)
+
+            self.statusBar().showMessage(
+                "Đã tạo đề mới mức độ "
+                + self.control_panel.combo_do_kho.currentText() + ".",
+                3000
+            )
 
         except Exception as loi:
             ThongBaoDialog.loi(
                 self,
-                "Lỗi nạp đề",
-                "Không thể nạp đề Sudoku.",
+                "Lỗi tạo đề",
+                "Không thể tạo đề Sudoku mới.",
                 str(loi)
             )
 
     def nhap_de_sudoku(self):
         chuoi_de = self.control_panel.input_de.text().strip()
+
+        if not chuoi_de:
+            self.board.set_puzzle("." * 81)
+            self._xoa_trang_thai_giai()
+            self._dat_nhap_de_tay(True)
+            self.statusBar().showMessage(
+                "Bàn cờ trống: chọn ô rồi nhập số để nhập đề bằng tay. "
+                "Bấm lại đúng số để xóa; bấm Step/Auto để bắt đầu giải.",
+                6000
+            )
+            return
 
         try:
             self.board.set_puzzle(chuoi_de)
@@ -505,10 +567,13 @@ class MainWindow(QMainWindow):
             return
 
         self._xoa_trang_thai_giai()
+        self._dat_nhap_de_tay(False)
 
     def buoc_tiep_theo(self):
         try:
             if self.solver is None:
+                if self.nhap_de_tay:
+                    self._dat_nhap_de_tay(False)
                 puzzle = Puzzle.fromString(self._chuoi_de_hien_tai())
                 loai = self.control_panel.combo_thuat_toan.currentData()
                 pha_hoa = self.control_panel.combo_pha_hoa.currentData()
@@ -590,6 +655,8 @@ class MainWindow(QMainWindow):
         if self.solver is not None and self.solver.isFinished():
             return
 
+        if self.nhap_de_tay:
+            self._dat_nhap_de_tay(False)
         self.timer.start()
         self._cap_nhat_nut_dieu_khien()
 
@@ -659,6 +726,7 @@ class MainWindow(QMainWindow):
     def goi_y_sudoku(self):
         # Dung tu dong va bo bo giai cu de goi y khong bi ghi de
         self._xoa_trang_thai_giai()
+        self._dat_nhap_de_tay(False)
 
         bang = self.board.board
 
@@ -726,57 +794,11 @@ class MainWindow(QMainWindow):
                 str(loi)
             )
             
-    def tao_de_theo_do_kho(self):
-
-        try:
-            # Buoc 1: Lay ngan hang de
-            bank = self.nap_ngan_hang_de()
-
-            # Buoc 2: Khoi tao bo sinh de neu chua co
-            if self.puzzle_generator is None:
-                self.puzzle_generator = PuzzleGenerator(bank)
-                
-            # Buoc 3: Lay do kho nguoi dung dang chon
-            danh_sach_do_kho = [
-                Difficulty.EASY,
-                Difficulty.MEDIUM,
-                Difficulty.HARD,
-                Difficulty.EXPERT
-            ]
-
-            vi_tri = self.control_panel.combo_do_kho.currentIndex()
-
-            do_kho = danh_sach_do_kho[vi_tri]
-
-            # Buoc 4: Sinh de Sudoku
-            de_moi = self.puzzle_generator.generate(do_kho)
-
-            # Buoc 5: Chuyen de thanh chuoi 81 ky tu
-            chuoi_de = de_moi.toString()
-
-            # Buoc 6: Dung bo giai cu va dat lai trang thai
-            self.control_panel.input_de.setText(chuoi_de)
-            self.board.set_puzzle(chuoi_de)
-            self._xoa_trang_thai_giai()
-
-            ThongBaoDialog.thanh_cong(
-                self,
-                "Tạo đề thành công",
-                "Đã tạo đề Sudoku mức độ "
-                + self.control_panel.combo_do_kho.currentText() + ".",
-                "Đề mới đã được đưa lên bàn cờ và sẵn sàng để giải."
-            )
-
-        except Exception as loi:
-            ThongBaoDialog.loi(
-                self,
-                "Lỗi tạo đề",
-                "Không thể tạo đề Sudoku mới.",
-                str(loi)
-            )
-
 if __name__ == "__main__":
+    dat_app_user_model_id()
     app = QApplication(sys.argv)
+    app.setApplicationName("Sudoku - Graph Coloring")
+    app.setWindowIcon(nap_icon())
 
     window = MainWindow()
     window.show()

@@ -59,6 +59,9 @@ class BoardView(QWidget):
         # Bat/tat hien thi so ung vien trong cac o trong
         self.hien_ung_vien = False
 
+        # Che do nhap de bang tay: sua truc tiep cac o cho san tren ban co
+        self.che_do_nhap_de = False
+
         # Cac o do nguoi dung nhap
         self.user_cells = set()
 
@@ -396,6 +399,31 @@ class BoardView(QWidget):
             return
 
         hang, cot = self.selected_cell
+        phim = event.key()
+
+        # Che do nhap de bang tay: nhap/xoa truc tiep vao o cho san
+        if self.che_do_nhap_de:
+            if Qt.Key.Key_1 <= phim <= Qt.Key.Key_9:
+                so = phim - Qt.Key.Key_0
+                if self.given_board[hang][cot] == so:
+                    # Bam lai dung so cu -> xoa so
+                    self.given_board[hang][cot] = 0
+                    self.board[hang][cot] = 0
+                else:
+                    self.given_board[hang][cot] = so
+                    self.board[hang][cot] = so
+                self.user_cells.discard((hang, cot))
+                self.update()
+            elif phim in (
+                Qt.Key.Key_Backspace,
+                Qt.Key.Key_Delete
+            ):
+                if self.given_board[hang][cot] != 0:
+                    self.given_board[hang][cot] = 0
+                    self.board[hang][cot] = 0
+                    self.user_cells.discard((hang, cot))
+                    self.update()
+            return
 
         # Khong cho sua o co san trong de
         if self.given_board[hang][cot] != 0:
@@ -407,8 +435,6 @@ class BoardView(QWidget):
         # Khong cho sua o da duoc goi y
         if (hang, cot) in self.hint_cells:
             return
-
-        phim = event.key()
 
         # Nhap so tu 1 den 9
         if Qt.Key.Key_1 <= phim <= Qt.Key.Key_9:
