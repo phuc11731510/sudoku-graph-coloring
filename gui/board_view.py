@@ -53,6 +53,9 @@ class BoardView(QWidget):
         # O dang duoc chon
         self.selected_cell = None
 
+        # Khoa nhap lieu khi bo giai dang chay (MainWindow bat/tat)
+        self.khoa_nhap = False
+
         # Kich thuoc toi thieu
         self.setMinimumSize(450, 450)
 
@@ -271,6 +274,10 @@ class BoardView(QWidget):
 
     def keyPressEvent(self, event):
 
+        # Khong cho sua ban co khi bo giai dang chay
+        if self.khoa_nhap:
+            return
+
         # Neu chua chon o thi khong lam gi
         if self.selected_cell is None:
             return
@@ -364,7 +371,7 @@ class BoardView(QWidget):
     def set_puzzle(self, chuoi_de):
         if len(chuoi_de) != 81:
             raise ValueError(
-                "De Sudoku phai co dung 81 ky tu!"
+                "Đề Sudoku phải có đúng 81 ký tự!"
             )
 
         if any(
@@ -372,7 +379,7 @@ class BoardView(QWidget):
             for ky_tu in chuoi_de
         ):
             raise ValueError(
-                "De Sudoku chi duoc chua cac so tu 0 den 9 va dau cham!"
+                "Đề Sudoku chỉ được chứa các số từ 0 đến 9 và dấu chấm!"
             )
 
         bang_moi = []

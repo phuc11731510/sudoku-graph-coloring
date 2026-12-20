@@ -245,6 +245,67 @@ class MainWindow(QMainWindow):
             self.tao_de_theo_do_kho
         )
 
+        self._cap_nhat_nut_dieu_khien()
+
+    @staticmethod
+    def _mo_ta_ket_qua(status):
+        return {
+            SolveStatus.SOLVED: (
+                "Đã giải xong",
+                "Đã tìm thấy lời giải."
+            ),
+            SolveStatus.UNSOLVABLE: (
+                "Vô nghiệm",
+                "Đã duyệt hết không gian tìm kiếm và kết luận đề vô nghiệm."
+            ),
+            SolveStatus.STUCK: (
+                "Bị kẹt",
+                "Bộ giải bị kẹt vì có ô không còn màu hợp lệ."
+            ),
+            SolveStatus.LIMIT_REACHED: (
+                "Chạm giới hạn",
+                "Đã chạm giới hạn tìm kiếm trước khi tìm ra lời giải."
+            ),
+            SolveStatus.INVALID_PUZZLE: (
+                "Đề không hợp lệ",
+                "Đề Sudoku không hợp lệ."
+            )
+        }.get(status, (str(status), str(status)))
+
+    def _cap_nhat_nut_dieu_khien(self):
+        dang_giai = self.solver is not None and not self.solver.isFinished()
+        da_ket_thuc = self.solver is not None and self.solver.isFinished()
+        dang_tu_dong = self.timer.isActive()
+        khoa_thuat_toan = dang_giai or dang_tu_dong
+
+        self.control_panel.btn_step.setEnabled(
+            not da_ket_thuc and not dang_tu_dong
+        )
+        self.control_panel.btn_auto.setEnabled(
+            not da_ket_thuc and not dang_tu_dong
+        )
+        self.control_panel.btn_pause.setEnabled(dang_tu_dong)
+        self.control_panel.combo_thuat_toan.setEnabled(
+            not khoa_thuat_toan
+        )
+        self.control_panel.combo_pha_hoa.setEnabled(
+            not khoa_thuat_toan
+        )
+        self.board.khoa_nhap = khoa_thuat_toan
+
+    def _xoa_trang_thai_giai(self):
+        self.timer.stop()
+        self.solver = None
+        self.stats_panel.reset_thong_ke()
+        self._cap_nhat_nut_dieu_khien()
+
+    def _chuoi_de_hien_tai(self):
+        return "".join(
+            "." if so == 0 else str(so)
+            for hang in self.board.board
+            for so in hang
+        )
+
     def cap_nhat_tuy_chon_pha_hoa(self, _chi_so=None):
 
         # Chi DSATUR moi co luat pha hoa
@@ -267,6 +328,14 @@ class MainWindow(QMainWindow):
         )
 
     def xoa_so_dang_chon(self):
+
+        if self.board.khoa_nhap:
+            self.statusBar().showMessage(
+                "Đang giải, không thể sửa bàn cờ. "
+                "Hãy bấm Reset nếu muốn sửa.",
+                2500
+            )
+            return
 
         # Lay o dang duoc chon
         o_dang_chon = self.board.selected_cell
@@ -328,6 +397,14 @@ class MainWindow(QMainWindow):
 
     def nhap_so_tu_ban_phim(self, so):
 
+        if self.board.khoa_nhap:
+            self.statusBar().showMessage(
+                "Đang giải, không thể sửa bàn cờ. "
+                "Hãy bấm Reset nếu muốn sửa.",
+                2500
+            )
+            return
+
         # Lay o dang duoc chon tren ban Sudoku
         o_dang_chon = self.board.selected_cell
 
@@ -381,48 +458,29 @@ class MainWindow(QMainWindow):
         )
         
     def nap_de_mau(self):
-
         try:
-            # Neu chua doc ngan hang de thi doc file
-            if self.puzzle_bank is None:
+            bank = self.nap_ngan_hang_de()
 
-                # Xac dinh duong dan den thu muc du an
-                thu_muc_du_an = Path(__file__).resolve().parent.parent
-
-                duong_dan = (
-                    thu_muc_du_an / "data" / "puzzle_bank.txt"
-                )
-
-                # Doc ngan hang de
-                self.puzzle_bank = PuzzleBank.fromFile(
-                    str(duong_dan)
-                )
-
-                # Lay tat ca cac de trong cac layer
-                cac_layer = self.puzzle_bank.layers()
+            # Nap danh sach de neu chua co (ke ca khi ngan hang da doc truoc do)
+            if not self.cac_de_mau:
+                cac_layer = bank.layers()
 
                 if not cac_layer:
-                    raise ValueError("Ngan hang de dang trong!")
+                    raise ValueError("Ngân hàng đề đang trống!")
 
-                self.cac_de_mau = self.puzzle_bank.inLayers(
+                self.cac_de_mau = bank.inLayers(
                     cac_layer[0],
                     cac_layer[-1]
                 )
 
-            # Chon ngau nhien mot de
             de_duoc_chon = random.choice(self.cac_de_mau)
-
-            # Chuyen de thanh chuoi 81 ky tu
             chuoi_de = de_duoc_chon.toString()
 
-            # Dua chuoi vao o nhap de
             self.control_panel.input_de.setText(chuoi_de)
-
-            # Cap nhat bang Sudoku
             self.board.set_puzzle(chuoi_de)
+            self._xoa_trang_thai_giai()
 
         except Exception as loi:
-
             QMessageBox.warning(
                 self,
                 "Lỗi nạp đề",
@@ -430,81 +488,46 @@ class MainWindow(QMainWindow):
             )
 
     def nhap_de_sudoku(self):
-
         chuoi_de = self.control_panel.input_de.text().strip()
 
         try:
-            # Dua de vao ban co
             self.board.set_puzzle(chuoi_de)
-
         except ValueError as loi:
-
             QMessageBox.warning(
                 self,
-                "Loi nhap de",
+                "Lỗi nhập đề",
                 str(loi)
             )
+            return
+
+        self._xoa_trang_thai_giai()
 
     def buoc_tiep_theo(self):
-
         try:
-            # Neu chua co bo giai thi khoi tao
             if self.solver is None:
-
-                # Chuyen bang Sudoku thanh chuoi 81 ky tu
-                chuoi_de = ""
-
-                for hang in self.board.board:
-                    for so in hang:
-                        if so == 0:
-                            chuoi_de += "."
-                        else:
-                            chuoi_de += str(so)
-
-                # Chuyen chuoi thanh Puzzle
-                puzzle = Puzzle.fromString(chuoi_de)
-
-                # Lay thuat toan dang duoc chon
+                puzzle = Puzzle.fromString(self._chuoi_de_hien_tai())
                 loai = self.control_panel.combo_thuat_toan.currentData()
-
-                # Lay kieu pha hoa (chi co tac dung voi DSATUR)
                 pha_hoa = self.control_panel.combo_pha_hoa.currentData()
 
-                # Tao bo giai
                 self.solver = SolverFactory.create(loai, pha_hoa)
+                self.solver.begin(puzzle, SolveLimits.defaults())
 
-                # Bat dau giai
-                self.solver.begin(
-                    puzzle,
-                    SolveLimits.defaults()
-                )
-
-                # Kiem tra de co hop le khong
                 if self.solver.board() is None:
-                    self.solver = None
-
+                    self._xoa_trang_thai_giai()
                     QMessageBox.warning(
                         self,
-                        "Loi Sudoku",
-                        "De Sudoku khong hop le!"
+                        "Lỗi Sudoku",
+                        "Đề Sudoku không hợp lệ!"
                     )
                     return
 
-            # Neu bo giai chua ket thuc thi thuc hien mot buoc
             if not self.solver.isFinished():
-
                 self.solver.step()
-
-                # Lay du lieu ban co tu bo giai
                 du_lieu = self.solver.board().colorArray()
-
-                # Chuyen thanh bang 9 hang, 9 cot
                 self.board.board = [
                     du_lieu[i * 9:(i + 1) * 9]
                     for i in range(9)
                 ]
-
-                # Danh dau cac o do thuat toan dien
                 self.board.solver_cells = {
                     (i // 9, i % 9)
                     for i in range(81)
@@ -512,83 +535,60 @@ class MainWindow(QMainWindow):
                     and (i // 9, i % 9) not in self.board.user_cells
                     and du_lieu[i] != 0
                 }
-
-                # Cap nhat giao dien
                 self.board.update()
-
                 self.stats_panel.cap_nhat(
                     self.solver.stats(),
                     len(self.board.solver_cells),
                     "Đang giải"
                 )
 
-            # Kiem tra ket thuc
             if self.solver.isFinished():
-
-                self.control_panel.btn_step.setEnabled(False)
-
-                QMessageBox.information(
-                    self,
-                    "Thong bao",
-                    "Thuat toan da ket thuc!"
-                )
-
+                ket_qua = self.solver.result()
+                nhan, mo_ta = self._mo_ta_ket_qua(ket_qua.status)
                 self.stats_panel.cap_nhat(
                     self.solver.stats(),
                     len(self.board.solver_cells),
-                    "Đã hoàn tất"
+                    nhan
                 )
+                self.timer.stop()
+                self._cap_nhat_nut_dieu_khien()
+                QMessageBox.information(
+                    self,
+                    "Thông báo",
+                    "Thuật toán đã kết thúc. " + mo_ta
+                )
+                return
+
+            self._cap_nhat_nut_dieu_khien()
 
         except Exception as loi:
-
+            self._xoa_trang_thai_giai()
             QMessageBox.warning(
                 self,
-                "Loi giai Sudoku",
+                "Lỗi giải Sudoku",
                 str(loi)
             )
 
     def reset_tat_ca(self):
-        self.timer.stop()
-        # Xoa trang thai giai cua thuat toan
-        self.solver = None
-
-        self.stats_panel.reset_thong_ke()
-
-        # Dua ban co ve de Sudoku ban dau
+        self._xoa_trang_thai_giai()
         self.board.reset_board()
-       
-        # Cho phep bam Step tro lai
-        self.control_panel.btn_step.setEnabled(True)
-        self.control_panel.btn_auto.setEnabled(True)
-        self.control_panel.btn_pause.setEnabled(False)
 
     def bat_tu_dong(self):
-        # Bat dau bo hen gio
+        if self.solver is not None and self.solver.isFinished():
+            return
+
         self.timer.start()
-
-        # Cap nhat trang thai cac nut
-        self.control_panel.btn_auto.setEnabled(False)
-        self.control_panel.btn_pause.setEnabled(True)
-
+        self._cap_nhat_nut_dieu_khien()
 
     def tam_dung(self):
-        # Dung bo hen gio
         self.timer.stop()
-
-        # Cap nhat trang thai cac nut
-        self.control_panel.btn_auto.setEnabled(True)
-        self.control_panel.btn_pause.setEnabled(False)
-
+        self._cap_nhat_nut_dieu_khien()
 
     def chay_tu_dong(self):
-        # Thuc hien mot buoc cua thuat toan
         self.buoc_tiep_theo()
 
-        # Neu thuat toan da ket thuc thi dung Auto
-        if self.solver is not None and self.solver.isFinished():
-            self.timer.stop()
-            self.control_panel.btn_auto.setEnabled(True)
-            self.control_panel.btn_pause.setEnabled(False)
+        if self.solver is None or self.solver.isFinished():
+            self.tam_dung()
 
     def nap_ngan_hang_de(self):
         # Neu chua doc ngan hang de thi doc
@@ -641,96 +641,68 @@ class MainWindow(QMainWindow):
         )
 
     def goi_y_sudoku(self):
+        # Dung tu dong va bo bo giai cu de goi y khong bi ghi de
+        self._xoa_trang_thai_giai()
 
-        # Dung che do Auto neu dang chay
-        self.timer.stop()
-
-        # Lay bang Sudoku hien tai
         bang = self.board.board
 
-        # Kiem tra cac so bi trung
         if self.board.tim_o_trung():
             QMessageBox.warning(
                 self,
-                "Sudoku khong hop le",
-                "Ban co dang co so bi trung. "
-                "Hay sua loi truoc khi goi y!"
+                "Sudoku không hợp lệ",
+                "Bàn cờ đang có số bị trùng. "
+                "Hãy sửa lỗi trước khi gợi ý!"
+            )
+            return
+
+        if not any(0 in hang for hang in bang):
+            QMessageBox.information(
+                self,
+                "Thông báo",
+                "Bàn cờ đã đủ 81 ô, không còn ô trống để gợi ý!"
             )
             return
 
         try:
-            # Chuyen bang Sudoku thanh chuoi 81 ky tu
-            chuoi_de = ""
-
-            for hang in bang:
-                for so in hang:
-                    if so == 0:
-                        chuoi_de += "."
-                    else:
-                        chuoi_de += str(so)
-
-            # Tao Puzzle tu bang hien tai
-            puzzle = Puzzle.fromString(chuoi_de)
-
-            # Tao bo giai rieng bang thuat toan quay lui DSATUR
+            puzzle = Puzzle.fromString(self._chuoi_de_hien_tai())
             bo_giai = SolverFactory.create(
                 SolverKind.DSATUR_BACKTRACKING
             )
-
-            # Tim loi giai hoan chinh
             ket_qua = bo_giai.solve(
                 puzzle,
                 SolveLimits.defaults()
             )
 
-            # Kiem tra co tim duoc loi giai khong
             if ket_qua.status != SolveStatus.SOLVED:
                 QMessageBox.warning(
                     self,
-                    "Khong co loi giai",
-                    "Chuong trinh khong tim duoc loi giai cho bang Sudoku nay!"
+                    "Không có lời giải",
+                    "Chương trình không tìm được lời giải "
+                    "cho bàn cờ Sudoku này!"
                 )
                 return
 
-            # Lay loi giai
             loi_giai = ket_qua.firstSolution
 
-            # Tim o trong dau tien
             for i in range(9):
                 for j in range(9):
-
                     if self.board.board[i][j] == 0:
-
-                        # Lay dap an tu loi giai
                         self.board.board[i][j] = loi_giai[i * 9 + j]
-
-                        # Danh dau o duoc goi y
                         self.board.hint_cells.add((i, j))
-
-                        # Cap nhat giao dien
                         self.board.update()
 
                         QMessageBox.information(
                             self,
-                            "Goi y Sudoku",
-                            f"Chuong trinh da goi y o hang {i + 1}, "
-                            f"cot {j + 1}."
+                            "Gợi ý Sudoku",
+                            f"Chương trình đã gợi ý ô hàng {i + 1}, "
+                            f"cột {j + 1}."
                         )
-
                         return
 
-            # Neu khong con o trong
-            QMessageBox.information(
-                self,
-                "Thong bao",
-                "Ban co da du 81 o, khong con o trong de goi y!"
-            )
-
         except Exception as loi:
-
             QMessageBox.warning(
                 self,
-                "Loi goi y",
+                "Lỗi gợi ý",
                 str(loi)
             )
             
@@ -762,21 +734,10 @@ class MainWindow(QMainWindow):
             # Buoc 5: Chuyen de thanh chuoi 81 ky tu
             chuoi_de = de_moi.toString()
 
-            # Buoc 6: Dung bo giai cu
-            self.timer.stop()
-            self.solver = None
-
-            # Buoc 7: Dua de moi len giao dien
+            # Buoc 6: Dung bo giai cu va dat lai trang thai
             self.control_panel.input_de.setText(chuoi_de)
             self.board.set_puzzle(chuoi_de)
-
-            # Buoc 8: Reset bang thong ke
-            self.stats_panel.reset_thong_ke()
-
-            # Buoc 9: Cap nhat cac nut dieu khien
-            self.control_panel.btn_step.setEnabled(True)
-            self.control_panel.btn_auto.setEnabled(True)
-            self.control_panel.btn_pause.setEnabled(False)
+            self._xoa_trang_thai_giai()
 
             QMessageBox.information(
                 self,
