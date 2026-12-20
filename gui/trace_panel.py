@@ -322,7 +322,7 @@ class EventVisual(QWidget):
                 QRectF(x_chu, 28.0, rong - x_chu - 4.0, 24.0),
                 Qt.AlignmentFlag.AlignLeft
                 | Qt.AlignmentFlag.AlignVCenter,
-                "Bấm Nửa bước để xem ô sắp chọn",
+                "Bấm Half-step để xem ô sắp chọn",
             )
         elif view.thay_doi is not None:
             loai, _hang, _cot, mau = view.thay_doi
@@ -488,7 +488,7 @@ class BranchStrip(QWidget):
         if view.loai_su_kien is None:
             self._ve_thong_bao(
                 painter,
-                "Chưa có bước nào — bấm Nửa bước hoặc Auto để bắt đầu.",
+                "Chưa có bước nào — bấm Half-step hoặc Auto để bắt đầu.",
             )
             painter.end()
             return

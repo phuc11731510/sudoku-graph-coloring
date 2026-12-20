@@ -421,10 +421,16 @@ class MainWindow(QMainWindow):
         co_the_tien = not da_ket_thuc
         khoa = (self.solver is not None) or dang_tu_dong
 
+        # Nút Half-step bật cả khi đang xem lại lịch sử (bấm sẽ về mốc mới
+        # nhất rồi xem trước bước kế tiếp), chỉ tắt khi đang Auto hoặc bộ
+        # giải đã kết thúc thật sự (không còn bước chờ để chốt).
+        solver_da_xong = (
+            self.solver is not None
+            and self.solver.isFinished()
+            and self.buoc_cho is None
+        )
         self.control_panel.btn_nua_buoc.setEnabled(
-            not dang_tu_dong
-            and not dang_xem_lai
-            and not da_ket_thuc
+            not dang_tu_dong and not solver_da_xong
         )
         gia_tri_cho_chot = "true" if co_buoc_cho else "false"
         if self.control_panel.btn_nua_buoc.property("cho_chot") != gia_tri_cho_chot:
@@ -434,12 +440,20 @@ class MainWindow(QMainWindow):
             style_half = self.control_panel.btn_nua_buoc.style()
             style_half.unpolish(self.control_panel.btn_nua_buoc)
             style_half.polish(self.control_panel.btn_nua_buoc)
-        self.control_panel.btn_nua_buoc.setToolTip(
-            "Bấm lần nữa để thực hiện bước đang xem trước."
-            if co_buoc_cho
-            else "Xem trước ô sẽ chọn, màu sẽ tô/gỡ và lý do (nửa bước). "
-            "Bấm Nửa bước lần nữa hoặc Step để thực hiện."
-        )
+        if solver_da_xong:
+            goi_y_nua = "Bộ giải đã kết thúc — bấm Reset để làm lại."
+        elif co_buoc_cho:
+            goi_y_nua = "Bấm lần nữa để thực hiện bước đang xem trước."
+        elif dang_xem_lai:
+            goi_y_nua = (
+                "Về mốc mới nhất và xem trước bước kế tiếp."
+            )
+        else:
+            goi_y_nua = (
+                "Xem trước ô sẽ chọn, màu sẽ tô/gỡ và lý do (nửa bước). "
+                "Bấm lần nữa hoặc Step để thực hiện."
+            )
+        self.control_panel.btn_nua_buoc.setToolTip(goi_y_nua)
         self.control_panel.btn_step.setEnabled(
             not dang_tu_dong and co_the_tien
         )
@@ -1114,7 +1128,7 @@ class MainWindow(QMainWindow):
             )
         self._cap_nhat_nut_dieu_khien()
         self.statusBar().showMessage(
-            "Đang xem trước — bấm Nửa bước lần nữa hoặc Step để thực hiện.",
+            "Đang xem trước — bấm Half-step lần nữa hoặc Step để thực hiện.",
             5000,
         )
 
@@ -1153,14 +1167,26 @@ class MainWindow(QMainWindow):
             self._hien_thong_bao_ket_thuc()
 
     def nua_buoc(self):
-        """Nửa bước: lần 1 xem trước, lần 2 chốt bước đang xem trước."""
+        """Half-step: lần 1 xem trước, lần 2 chốt bước đang xem trước.
+
+        Nếu đang xem lại lịch sử (solver chưa kết thúc) thì trước tiên
+        quay về mốc mới nhất rồi xem trước bước kế tiếp.
+        """
         try:
             if self.timer.isActive():
                 return
-            if self._dang_xem_lich_su() or self._da_ket_thuc_hien_tai():
+            if (
+                self.solver is not None
+                and self.solver.isFinished()
+                and self.buoc_cho is None
+            ):
                 return
             if self.buoc_cho is not None:
                 self._hoan_tat_buoc_cho()
+                return
+            if self._dang_xem_lich_su():
+                self._hien_thi_muc_lich_su(len(self.lich_su) - 1)
+            if self._da_ket_thuc_hien_tai():
                 return
             if not self._dam_bao_solver():
                 return
@@ -1306,7 +1332,7 @@ class MainWindow(QMainWindow):
 
             thoi_gian_ms = ket_qua.elapsedNanos / 1_000_000.0
             self.statusBar().showMessage(
-                f"Giải tới cuối: {nhan} · {ket_qua.stats.nodes} nút · "
+                f"Finish: {nhan} · {ket_qua.stats.nodes} nút · "
                 f"{ket_qua.stats.backtracks} lần lùi · "
                 f"{thoi_gian_ms:.2f} ms.",
                 6000

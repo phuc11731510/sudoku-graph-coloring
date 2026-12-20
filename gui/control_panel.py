@@ -225,10 +225,10 @@ class ControlPanel(QScrollArea):
         nhan_dieu_khien.setObjectName("section")
         layout_qua_trinh.addWidget(nhan_dieu_khien)
 
-        self.btn_nua_buoc = QPushButton("Nửa bước")
+        self.btn_nua_buoc = QPushButton("Half-step")
         self.btn_nua_buoc.setToolTip(
-            "Xem trước ô sẽ chọn, màu sẽ tô/gỡ và lý do (nửa bước). "
-            "Bấm Step để thực hiện."
+            "Lần 1: xem trước ô sẽ chọn, màu sẽ tô/gỡ và lý do (nửa bước). "
+            "Lần 2: thực hiện bước đó."
         )
         self.btn_step = QPushButton("Step")
         self.btn_step.setToolTip(
@@ -241,12 +241,12 @@ class ControlPanel(QScrollArea):
         )
         self.btn_pause = QPushButton("Pause")
         self.btn_reset = QPushButton("Reset")
-        self.btn_giai_toi_cuoi = QPushButton("Giải tới cuối")
+        self.btn_giai_toi_cuoi = QPushButton("Finish")
         self.btn_giai_toi_cuoi.setToolTip(
             "Chạy bộ giải đang chọn từ đầu đến cuối ngay lập tức "
             "và mở bảng thống kê kết quả."
         )
-        self.btn_kiem_tra = QPushButton("Kiểm tra kết quả")
+        self.btn_kiem_tra = QPushButton("Check result")
 
         self.btn_nua_buoc.setObjectName("halfstep")
         self.btn_step.setObjectName("step")

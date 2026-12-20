@@ -105,7 +105,7 @@ def tao_view_ban_dau(
         None,
         "SẴN SÀNG",
         "idle",
-        "Chưa bắt đầu — bấm Nửa bước để xem trước bước kế tiếp.",
+        "Chưa bắt đầu — bấm Half-step để xem trước bước kế tiếp.",
         chi_tiet,
         (),
         0,
