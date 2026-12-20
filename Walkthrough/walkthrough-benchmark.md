@@ -1,6 +1,6 @@
 # Walkthrough: Dữ liệu và thực nghiệm
 
-Cập nhật: 2026-12-04. Trạng thái: **chưa có bộ đề và chưa chạy thực nghiệm diện rộng**. Đây là quy ước để làm `PuzzleSetReader`, `BenchmarkRunner` và bảng kết quả cho báo cáo.
+Cập nhật: 2026-12-21. Trạng thái: **đã chạy thực nghiệm bằng `BenchmarkRunner`** trên đề mẫu 30 ô và 80 đề sinh từ `data/puzzle_bank.txt` (seed 20261221, 20 đề mỗi mức), đã đưa số liệu vào Chương 4 của báo cáo. Quy ước dưới đây giữ cho lần chạy lại.
 
 ## 1. Mục tiêu
 
@@ -43,6 +43,8 @@ Quy tắc:
 - Tập lớn để ở `data/large/`, bị `.gitignore`, ghi cách tải trong `data/README.md`.
 - Không đưa tập chưa rõ giấy phép vào repo.
 
+Đã dùng (2026-12-21): `data/puzzle_bank.txt` gồm 10.437 đề thuộc 33 layer; `PuzzleGenerator` với seed 20261221 sinh 20 đề cho mỗi mức `Difficulty` (Dễ: layer 1–5, Trung bình: 6–12, Khó: 13–25, Chuyên gia: 26–33), tổng 80 đề. Đề mẫu 30 ô cho sẵn: `53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79`.
+
 ## 4. Cách đo
 
 Mỗi lần chạy:
@@ -55,7 +57,8 @@ Mỗi lần chạy:
 Quy tắc:
 
 - Thời gian chỉ đo quanh `solve`, không tính đọc file và kiểm tra.
-- Chạy lặp `N` lần (ví dụ 5), lấy giá trị nhỏ nhất cho thời gian.
+- Chạy lặp `N` lần và lấy trung vị tổng `elapsedNanos` (đề mẫu: 5 lượt mỗi bộ giải; 80 đề: 3 lượt cho mỗi cặp bộ giải × mức độ).
+- Giới hạn dùng trong thực nghiệm: `SolveLimits(maxNodes=20000, solutionLimit=1)` cho 80 đề; `SolveLimits.defaults()` cho đề mẫu.
 - Cùng một máy, cùng một phiên bản Python cho mọi bộ giải.
 - Ghi rõ `maxNodes`, `solutionLimit` nếu dùng.
 - Không so sánh thời gian giữa các máy khác nhau.
@@ -64,12 +67,12 @@ Quy tắc:
 
 | Bộ giải | Trạng thái | Nodes | Backtracks | Choice | Forced | Dead | Thời gian (ms) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Backtracking + first-uncolored | SOLVED | 4208 | 4157 | ? | ? | ? | ? |
-| Backtracking + DSATUR | SOLVED | 51 | 0 | 0 | 51 | 0 | ? |
-| Greedy + first-uncolored | STUCK | 5 | 0 | 4 | 1 | 1 | ? |
-| Greedy + DSATUR | SOLVED | 51 | 0 | 0 | 51 | 0 | ? |
+| Backtracking + first-uncolored | SOLVED | 4208 | 4157 | 1084 | 1878 | 1246 | 98,39 |
+| Backtracking + DSATUR | SOLVED | 51 | 0 | 0 | 51 | 0 | 4,71 |
+| Greedy + first-uncolored | STUCK | 5 | 0 | 4 | 1 | 1 | 0,26 |
+| Greedy + DSATUR | SOLVED | 51 | 0 | 0 | 51 | 0 | 3,92 |
 
-Các số 4208 / 4157 / 51 / 5 là số liệu đã đo trên đề mẫu, dùng làm mốc kiểm tra. Các ô `?` điền sau khi chạy `BenchmarkRunner`.
+Số liệu đo ngày 2026-12-21 trên đề mẫu, thời gian là trung vị 5 lượt bằng `BenchmarkRunner`. Các số 4208 / 4157 / 51 / 5 khớp mốc kiểm tra. Bảng kết quả 80 đề nằm ở mục 4.4–4.5 của báo cáo.
 
 ## 6. Chỉ số tổng hợp
 
@@ -101,12 +104,10 @@ Trước khi tin số liệu:
 - Đề `UNSOLVABLE` phải có `exhausted = true`.
 - Greedy không bao giờ trả `LIMIT_REACHED`.
 
-## 8. Việc cần làm
+## 8. Trạng thái các việc đã nêu
 
-- Chọn tập đề và kiểm tra giấy phép.
-- Viết `data/README.md`.
-- Cài `PuzzleSetReader` và `BenchmarkRunner`.
-- Viết `tools/run_benchmark.py`.
-- Chạy trên đề mẫu trước, đối chiếu số 4208 / 4157 / 51 / 5.
-- Sau đó chạy trên tập lớn, lưu kết quả dạng CSV hoặc Markdown.
-- Đưa bảng vào Chương 4 của báo cáo.
+- Đã chọn tập đề: ngân hàng `data/puzzle_bank.txt` và 80 đề sinh bằng `PuzzleGenerator` seed 20261221.
+- Đã có `PuzzleBank`, `PuzzleGenerator`, `PuzzleSetReader`, `BenchmarkRunner`; đã sửa hai lời gọi API cũ trong `SolutionVerifier` (`Puzzle.color` → `Puzzle.givenAt`, `SudokuGraph.edges()` → `GRAPH.edges`) trước khi đo, phép kiểm tra và UML không đổi.
+- Đã chạy đề mẫu (5 lượt) và 80 đề (3 lượt), đối chiếu mốc 4208 / 4157 / 51 / 5.
+- Đã đưa bảng số liệu và nhận xét vào Chương 4, kèm placeholder `[Bảng 4.x. ... — chỗ chèn bảng]` và `[Hình 4.x. ... — chỗ chèn hình]`.
+- Còn lại: chèn bảng và biểu đồ thật vào Google Doc; tùy chọn lưu script chạy chuẩn vào `tools/run_benchmark.py` (lần đo này chạy bằng script tạm ngoài repo, chỉ gọi `BenchmarkRunner`).

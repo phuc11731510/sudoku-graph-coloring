@@ -1,6 +1,6 @@
 # Walkthrough: Báo cáo cuối kỳ
 
-Cập nhật: 2026-12-21. Trạng thái: **đã có sườn trong Google Doc; đang viết nội dung. Các mục 1.3, 1.4 và 3.1–3.7 đã có bản thảo; hình và bảng của chương 3 còn chỗ trống; Chương 4 chưa viết, cần bám theo giao diện hiện có (đã thêm dòng sự kiện/nhánh, Finish, lịch sử, phím tắt, hoàn tác/xác nhận ngày 2026-12-21).**
+Cập nhật: 2026-12-21. Trạng thái: **đã có sườn trong Google Doc; đang viết nội dung. Các mục 1.3, 1.4, 3.1–3.7 và Chương 4 (4.1–4.7) đã có bản thảo; hình và bảng của Chương 3 và Chương 4 còn placeholder chờ chèn hình/bảng thật.**
 
 ## 1. Tài liệu chung
 
@@ -72,8 +72,9 @@ Hình:
 - 3.6 Cây tìm kiếm quay lui và dãy sự kiện.
 - 3.7 Lưu đồ bộ giải tham lam.
 - 4.1 Giao diện chính.
-- 4.2 Chế độ từng bước.
-- 4.3 Biểu đồ so sánh.
+- 4.2 Xem trước Half-step và thẻ diễn biến trực quan.
+- 4.3 Kết quả Finish và cửa sổ thống kê.
+- 4.4 Biểu đồ so sánh kết quả thực nghiệm.
 
 Bảng:
 
@@ -83,10 +84,10 @@ Bảng:
 - 3.3 So sánh thứ tự cố định và DSATUR.
 - 3.4 So sánh bộ giải tham lam và bộ giải quay lui.
 - 3.5 Các kiểm tra của SolutionVerifier.
-- 4.1 Tập đề thử.
-- 4.2 Kết quả backtracking.
-- 4.3 Kết quả greedy.
-- 4.4 So sánh tổng hợp.
+- 4.1 Bộ đề thực nghiệm sinh từ ngân hàng đề (seed 20261221, 20 đề mỗi mức).
+- 4.2 Kết quả hai bộ giải quay lui trên 80 đề (maxNodes = 20.000).
+- 4.3 Kết quả hai bộ giải tham lam trên 80 đề.
+- 4.4 So sánh tổng hợp bốn thuật toán trên 80 đề.
 
 ## 6. Thứ tự viết
 
@@ -106,7 +107,7 @@ Bảng:
 - Bảng ký hiệu đang còn ví dụ `CNN` của mẫu.
 - Mục lục chưa sinh từ heading.
 - Tài liệu tham khảo còn ba mục mẫu.
-- Chưa có hình và bảng thật.
+- Chưa chèn hình và bảng thật (Chương 3 và Chương 4 đã có placeholder đúng định dạng; Chương 4 đã có đủ chữ và chỗ chèn).
 
 ## 8. Lưu ý
 
@@ -122,3 +123,4 @@ Bảng:
 - Ngày 2026-12-21 (tiếp 3): **chia Step thành Half-step xem trước + Step thực hiện** (nút mới `Half-step`, `BuocCho`, `BoardView.preview` kiểu `XemTruocO`: ô sắp tô tím nét đứt kèm 3×3 khít ứng viên với màu chọn tô đậm, ô sắp gỡ đỏ nét đứt, ô sắp kẹt đỏ + dấu ×; Step lần đầu chưa xem trước thì chuẩn bị, lần sau mới tô/gỡ; Auto chạy bước đầy đủ); **thay thẻ dòng sự kiện nhiều chữ bằng `EventVisual` trực quan** (ô hành động màu + glyph, badge, tiêu đề ngắn, viên màu ứng viên/màu đã thử gạch đỏ, lý do ngắn; câu đầy đủ vào tooltip; tóm tắt nhánh dạng màu); **sửa lỗi khung chấm đen focus của Windows khi Tab** bằng `outline: none` trên `QPushButton`/`QLineEdit`/`QComboBox`/công tắc, giữ viền focus xanh QSS. Cập nhật UML lên 47 lớp, 79 quan hệ; đã bổ sung kiểm thử Half-step/Step/Auto/xem lại/blocked/focus trong Walkthrough. Các việc để sau giữ nguyên: hộp thoại Trợ giúp/F1, trả focus sau NumberPad, QSettings, bố cục thích ứng, chế độ tối, thanh tốc độ Auto, bố cục chọn thuật toán, so sánh nhiều bộ giải, SolutionVerifier, đề minh họa preset, bảng mã giả.
 - Ngày 2026-12-21 (tiếp 4): sửa theo phản hồi — **bấm Half-step hai lần để xem trước rồi chốt** (nút Half-step không bị disable khi có BuocCho, property cho_chot=true, lần 2 gọi _hoan_tat_buoc_cho()); **chỉ hiện viền focus khi focus đến từ bàn phím** bằng FocusBangPhimFilter trong gui/theme.py + dynamic property ocus_bang_phim, QSS đổi từ :focus sang [focus_bang_phim="true"] (click chuột không viền; không còn Step tự nhận focus/viền do disable Half-step); giữ outline:none bỏ khung chấm Windows. Cập nhật UML lên 47 lớp, 79 quan hệ.
 - Ngày 2026-12-21 (tiếp 5): đổi nhãn các nút quá trình giải sang tiếng Anh đồng bộ (`Half-step`, `Step`, `Auto`, `Pause`, `Reset`, `Finish`, `Check result`; tooltip/thông báo vẫn tiếng Việt); sửa lỗi không bấm được Half-step sau khi xem lại bước trước — khi đang xem lịch sử mà bộ giải chưa kết thúc, Half-step vẫn bật và bấm sẽ về mốc mới nhất rồi xem trước bước kế tiếp (bấm lần 2 chốt); nếu bộ giải đã kết thúc thì nút tắt kèm tooltip nhắc Reset. Cập nhật Walkthrough (mục 2.11, kiểm thử) và UML cho khớp.
+- Ngày 2026-12-21 (tiếp 6): viết đầy đủ Chương 4 (4.1–4.7) vào tab báo cáo, bỏ câu nhắc lại nội dung Chương 3 ở mở đầu Chương 4, không nêu phiên bản Windows/CPU/cấu hình máy trong 4.1. Số liệu lấy từ `BenchmarkRunner` (đề mẫu 30 ô cho sẵn: 5 lượt, trung vị; 80 đề sinh từ `data/puzzle_bank.txt` bằng `PuzzleGenerator` seed 20261221, 20 đề mỗi mức: 3 lượt, trung vị, `SolveLimits(20000, 1)`; đề mẫu `SolveLimits.defaults()`). Trước khi đo có sửa hai lời gọi API cũ trong `SolutionVerifier` (`Puzzle.color` → `Puzzle.givenAt`, `SudokuGraph.edges()` → `GRAPH.edges`), không đổi phép kiểm tra hay UML. Chương 4 đã chừa 4 placeholder hình và 4 placeholder bảng đúng định dạng Chương 3 (14 pt, căn đều, giãn dòng 1,3); hình/bảng thật vẫn chưa chèn.
