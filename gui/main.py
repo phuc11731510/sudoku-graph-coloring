@@ -11,12 +11,17 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 
-from gui.board_view import BoardView
+from gui.board_view import BoardView, XemTruocO
 from gui.control_panel import ControlPanel
 from gui.stats_panel import StatsPanel
 from gui.number_pad import NumberPad
 from gui.trace_panel import TracePanel
-from gui.solver_trace import HistoryEntry, SolverTrace
+from gui.solver_trace import (
+    HistoryEntry,
+    SolverTrace,
+    TraceView,
+    ung_vien_tai_o,
+)
 from gui.dialogs import ThongBaoDialog
 from gui.theme import nap_icon, nap_theme
 
@@ -54,6 +59,15 @@ class BuocSuaO:
     given_moi: int
     user_cu: bool
     user_moi: bool
+
+
+@dataclass(slots=True)
+class BuocCho:
+    """Bước đã chạy trên bộ giải nhưng chưa áp dụng (đang xem trước)."""
+
+    mucs: list[HistoryEntry]
+    view: TraceView
+    ket_thuc: bool
 
 
 def dat_app_user_model_id():
@@ -223,6 +237,7 @@ class MainWindow(QMainWindow):
         # Bo giai Sudoku, vet tung buoc va lich su xem lai
         self.solver = None
         self.trace = None
+        self.buoc_cho = None
         self.lich_su = []
         self.vi_tri_lich_su = -1
 
@@ -264,6 +279,9 @@ class MainWindow(QMainWindow):
         self.control_panel.btn_nhap_de.clicked.connect(
             self.nhap_de_sudoku
         )
+        self.control_panel.btn_nua_buoc.clicked.connect(
+            self.nua_buoc
+        )
         self.control_panel.btn_step.clicked.connect(
             self.buoc_tiep_theo
         )
@@ -290,13 +308,22 @@ class MainWindow(QMainWindow):
         self.phim_hoan_tac = QShortcut(
             QKeySequence("Ctrl+Z"), self
         )
+        self.phim_hoan_tac.setContext(
+            Qt.ShortcutContext.ApplicationShortcut
+        )
         self.phim_hoan_tac.activated.connect(self.hoan_tac)
         self.phim_lam_lai = QShortcut(
             QKeySequence("Ctrl+Y"), self
         )
+        self.phim_lam_lai.setContext(
+            Qt.ShortcutContext.ApplicationShortcut
+        )
         self.phim_lam_lai.activated.connect(self.lam_lai)
         self.phim_dat_lai = QShortcut(
             QKeySequence("Ctrl+R"), self
+        )
+        self.phim_dat_lai.setContext(
+            Qt.ShortcutContext.ApplicationShortcut
         )
         self.phim_dat_lai.activated.connect(self.reset_tat_ca)
 
@@ -341,6 +368,7 @@ class MainWindow(QMainWindow):
             self.board,
             self.trace_panel.btn_truoc,
             self.trace_panel.btn_sau,
+            self.control_panel.btn_nua_buoc,
             self.control_panel.btn_step,
             self.control_panel.btn_auto,
             self.control_panel.btn_pause,
@@ -370,16 +398,28 @@ class MainWindow(QMainWindow):
             and 0 <= self.vi_tri_lich_su < len(self.lich_su) - 1
         )
 
+    def _da_ket_thuc_hien_tai(self):
+        return (
+            self.solver is not None
+            and self.solver.isFinished()
+            and self.buoc_cho is None
+            and not self._dang_xem_lich_su()
+        )
+
     def _cap_nhat_nut_dieu_khien(self):
-        co_solver = self.solver is not None
-        solver_xong = co_solver and self.solver.isFinished()
         dang_tu_dong = self.timer.isActive()
         dang_xem_lai = self._dang_xem_lich_su()
-        o_hien_tai = not dang_xem_lai
-        da_ket_thuc = solver_xong and o_hien_tai
-        co_the_tien = (not solver_xong) or dang_xem_lai
-        khoa = co_solver or dang_tu_dong
+        co_buoc_cho = self.buoc_cho is not None
+        da_ket_thuc = self._da_ket_thuc_hien_tai()
+        co_the_tien = not da_ket_thuc
+        khoa = (self.solver is not None) or dang_tu_dong
 
+        self.control_panel.btn_nua_buoc.setEnabled(
+            not dang_tu_dong
+            and not co_buoc_cho
+            and not dang_xem_lai
+            and not da_ket_thuc
+        )
         self.control_panel.btn_step.setEnabled(
             not dang_tu_dong and co_the_tien
         )
@@ -397,21 +437,25 @@ class MainWindow(QMainWindow):
         self.trace_panel.dat_nut_lich_su(
             bool(self.lich_su)
             and self.vi_tri_lich_su > 0
-            and not dang_tu_dong,
+            and not dang_tu_dong
+            and not co_buoc_cho,
             bool(self.lich_su)
             and self.vi_tri_lich_su < len(self.lich_su) - 1
-            and not dang_tu_dong,
+            and not dang_tu_dong
+            and not co_buoc_cho,
         )
 
     def _xoa_trang_thai_giai(self):
         self.timer.stop()
         self.solver = None
         self.trace = None
+        self.buoc_cho = None
         self.lich_su = []
         self.vi_tri_lich_su = -1
         self._xoa_lich_su_sua()
         self.board.last_change = None
         self.board.guess_cells.clear()
+        self.board.preview = None
         self.board.update()
         self.stats_panel.reset_thong_ke()
         self.trace_panel.dat_ban_dau()
@@ -877,16 +921,10 @@ class MainWindow(QMainWindow):
                 view,
             )
         )
-        self.trace_panel.cap_nhat(view, False)
+        self.trace_panel.cap_nhat(view, False, False)
 
-    def _them_lich_su(self, board_sau_bang, stats_sau, view):
-        self.lich_su.append(
-            HistoryEntry(
-                self._board_bytes_tu_bang(board_sau_bang),
-                copy(stats_sau),
-                view,
-            )
-        )
+    def _them_muc_lich_su(self, muc):
+        self.lich_su.append(muc)
         if len(self.lich_su) > LICH_SU_BUOC_TOI_DA:
             self.lich_su.pop(0)
         self.vi_tri_lich_su = len(self.lich_su) - 1
@@ -898,6 +936,7 @@ class MainWindow(QMainWindow):
         self.vi_tri_lich_su = vi_tri
         muc = self.lich_su[vi_tri]
 
+        self.board.preview = None
         self.board.board = self._bang_tu_du_lieu(muc.board)
         self.board.solver_cells = self._solver_cells_tu_board_bytes(
             muc.board
@@ -911,7 +950,7 @@ class MainWindow(QMainWindow):
         self.board.update()
 
         dang_xem_lai = self._dang_xem_lich_su()
-        self.trace_panel.cap_nhat(muc.view, dang_xem_lai)
+        self.trace_panel.cap_nhat(muc.view, dang_xem_lai, False)
 
         if self.solver is None:
             trang_thai = "Chưa bắt đầu"
@@ -931,7 +970,7 @@ class MainWindow(QMainWindow):
         )
         self._cap_nhat_nut_dieu_khien()
 
-    def _ghi_nhan_su_kien(self, event, board_truoc, stats_truoc):
+    def _tao_muc_lich_su(self, event, board_truoc, stats_truoc):
         stats_sau = copy(self.solver.stats())
         mang_mau = self.solver.board().colorArray()
         board_sau_bang = self._bang_tu_du_lieu(mang_mau)
@@ -947,16 +986,51 @@ class MainWindow(QMainWindow):
             stats_sau,
             trang_thai,
         )
-        self._them_lich_su(board_sau_bang, stats_sau, view)
+        return HistoryEntry(
+            self._board_bytes_tu_bang(board_sau_bang),
+            copy(stats_sau),
+            view,
+        )
 
-    def _thuc_hien_buoc_that(self):
+    def _dam_bao_solver(self):
+        """Tạo bộ giải + trace + mốc ban đầu nếu chưa có; trả False nếu đề sai."""
+        if self.solver is not None:
+            return True
+        if self.nhap_de_tay:
+            self._dat_nhap_de_tay(False)
+        puzzle = Puzzle.fromString(self._chuoi_de_goc())
+        loai = self.control_panel.combo_thuat_toan.currentData()
+        pha_hoa = self.control_panel.combo_pha_hoa.currentData()
+        bo_giai = SolverFactory.create(loai, pha_hoa)
+        bo_giai.begin(puzzle, SolveLimits.defaults())
+        if bo_giai.board() is None:
+            self._xoa_trang_thai_giai()
+            ThongBaoDialog.canh_bao(
+                self,
+                "Đề Sudoku không hợp lệ",
+                "Các ô cho sẵn đang mâu thuẫn với luật Sudoku.",
+                "Hãy kiểm tra lại các số trùng trong cùng hàng, "
+                "cột hoặc khối 3×3."
+            )
+            return False
+        self.solver = bo_giai
+        self._khoi_tao_trace_va_lich_su(
+            loai,
+            self.control_panel.combo_thuat_toan.currentText(),
+        )
+        return True
+
+    def _tao_buoc_cho(self):
+        """Chạy sự kiện kế tiếp trên bộ giải nhưng chưa đưa lên bàn cờ."""
         board_truoc = [hang.copy() for hang in self.board.board]
         stats_truoc = copy(self.solver.stats())
         event = self.solver.step()
-        self._ghi_nhan_su_kien(event, board_truoc, stats_truoc)
+        mucs = [
+            self._tao_muc_lich_su(event, board_truoc, stats_truoc)
+        ]
 
-        # Quay lui phat SOLUTION_FOUND roi moi FINISHED: tu chot ket qua
-        # ngay trong cung thao tac Step/Auto de khong phai bam them lan nua.
+        # Quay lui phát SOLUTION_FOUND rồi mới FINISHED: gom cả hai vào
+        # cùng một lần bấm để chốt kết quả ngay, không cần bấm thêm lần nữa.
         if (
             event.kind == StepKind.SOLUTION_FOUND
             and not self.solver.isFinished()
@@ -966,70 +1040,140 @@ class MainWindow(QMainWindow):
             )
             stats_truoc_2 = copy(self.solver.stats())
             event_2 = self.solver.step()
-            self._ghi_nhan_su_kien(
-                event_2, board_truoc_2, stats_truoc_2
+            mucs.append(
+                self._tao_muc_lich_su(
+                    event_2, board_truoc_2, stats_truoc_2
+                )
             )
 
-        if self.solver.isFinished():
+        self.buoc_cho = BuocCho(
+            mucs=mucs,
+            view=mucs[0].view,
+            ket_thuc=self.solver.isFinished(),
+        )
+
+    def _tao_xem_truoc(self, view):
+        if view.thay_doi is not None:
+            loai, hang, cot, mau = view.thay_doi
+            if loai == "assign":
+                return XemTruocO(
+                    "assign", hang, cot, mau, view.ung_vien
+                )
+            return XemTruocO("unassign", hang, cot, mau)
+        if view.nhan_loai == "deadend":
+            cac_o = []
+            for i in range(9):
+                for j in range(9):
+                    if (
+                        self.board.board[i][j] == 0
+                        and not ung_vien_tai_o(
+                            self.board.board, i, j
+                        )
+                    ):
+                        cac_o.append((i, j))
+            if cac_o:
+                return XemTruocO(
+                    "blocked", o_ket=tuple(cac_o)
+                )
+        return XemTruocO("finish")
+
+    def _hien_thi_buoc_cho(self):
+        cho = self.buoc_cho
+        if cho is None:
+            return
+        self.board.preview = self._tao_xem_truoc(cho.view)
+        self.board.last_change = None
+        self.board.update()
+        self.trace_panel.cap_nhat(cho.view, False, True)
+        if self.lich_su:
+            muc = self.lich_su[self.vi_tri_lich_su]
+            self.stats_panel.cap_nhat(
+                muc.stats,
+                len(self.board.solver_cells),
+                "Đang xem trước",
+            )
+        self._cap_nhat_nut_dieu_khien()
+
+    def _hien_thong_bao_ket_thuc(self):
+        if self.solver is None:
+            return
+        ket_qua = self.solver.result()
+        nhan, mo_ta = self._mo_ta_ket_qua(ket_qua.status)
+        self._cap_nhat_nut_dieu_khien()
+        thong_bao = (
+            ThongBaoDialog.thanh_cong
+            if ket_qua.status == SolveStatus.SOLVED
+            else ThongBaoDialog.canh_bao
+        )
+        thong_bao(
+            self,
+            "Thuật toán đã kết thúc",
+            mo_ta,
+            f"Số nút: {ket_qua.stats.nodes} · "
+            f"Số lần lùi: {ket_qua.stats.backtracks}"
+        )
+
+    def _hoan_tat_buoc_cho(self):
+        cho = self.buoc_cho
+        if cho is None:
+            return
+        self.buoc_cho = None
+        self.board.preview = None
+        for muc in cho.mucs:
+            self._them_muc_lich_su(muc)
+        if cho.ket_thuc:
             self.timer.stop()
-
         self._hien_thi_muc_lich_su(len(self.lich_su) - 1)
+        if cho.ket_thuc:
+            self.timer.stop()
+            self._hien_thong_bao_ket_thuc()
 
-        if self.solver.isFinished():
-            ket_qua = self.solver.result()
-            nhan, mo_ta = self._mo_ta_ket_qua(ket_qua.status)
-            self._cap_nhat_nut_dieu_khien()
-            thong_bao = (
-                ThongBaoDialog.thanh_cong
-                if ket_qua.status == SolveStatus.SOLVED
-                else ThongBaoDialog.canh_bao
-            )
-            thong_bao(
+    def nua_buoc(self):
+        """Chuẩn bị (xem trước) bước sắp tới nhưng chưa tô vào bàn cờ."""
+        try:
+            if self.timer.isActive() or self.buoc_cho is not None:
+                return
+            if self._dang_xem_lich_su() or self._da_ket_thuc_hien_tai():
+                return
+            if not self._dam_bao_solver():
+                return
+            if self.solver.isFinished():
+                return
+            self._tao_buoc_cho()
+            if self.buoc_cho is not None:
+                self._hien_thi_buoc_cho()
+        except Exception as loi:
+            self._xoa_trang_thai_giai()
+            ThongBaoDialog.loi(
                 self,
-                "Thuật toán đã kết thúc",
-                mo_ta,
-                f"Số nút: {ket_qua.stats.nodes} · "
-                f"Số lần lùi: {ket_qua.stats.backtracks}"
+                "Lỗi giải Sudoku",
+                "Đã xảy ra lỗi trong quá trình giải.",
+                str(loi)
             )
 
     def buoc_tiep_theo(self):
+        """Step: thực hiện bước đang xem trước; nếu chưa có thì chuẩn bị trước."""
         try:
-            # Dang xem lai lich su: di tiep trong lich su da ghi
+            # Đang xem lại lịch sử: đi tiếp trong lịch sử đã ghi
             if self._dang_xem_lich_su():
                 self._hien_thi_muc_lich_su(self.vi_tri_lich_su + 1)
                 return
 
-            if self.solver is None:
-                if self.nhap_de_tay:
-                    self._dat_nhap_de_tay(False)
-                puzzle = Puzzle.fromString(self._chuoi_de_goc())
-                loai = self.control_panel.combo_thuat_toan.currentData()
-                pha_hoa = self.control_panel.combo_pha_hoa.currentData()
+            if self.buoc_cho is not None:
+                self._hoan_tat_buoc_cho()
+                return
 
-                bo_giai = SolverFactory.create(loai, pha_hoa)
-                bo_giai.begin(puzzle, SolveLimits.defaults())
-
-                if bo_giai.board() is None:
-                    self._xoa_trang_thai_giai()
-                    ThongBaoDialog.canh_bao(
-                        self,
-                        "Đề Sudoku không hợp lệ",
-                        "Các ô cho sẵn đang mâu thuẫn với luật Sudoku.",
-                        "Hãy kiểm tra lại các số trùng trong cùng hàng, "
-                        "cột hoặc khối 3×3."
-                    )
-                    return
-
-                self.solver = bo_giai
-                self._khoi_tao_trace_va_lich_su(
-                    loai,
-                    self.control_panel.combo_thuat_toan.currentText(),
-                )
-
+            if self._da_ket_thuc_hien_tai():
+                return
+            if not self._dam_bao_solver():
+                return
             if self.solver.isFinished():
                 return
 
-            self._thuc_hien_buoc_that()
+            # Chưa có xem trước: chuẩn bị nửa bước, chưa tô ngay
+            self._tao_buoc_cho()
+            if self.buoc_cho is not None:
+                self._hien_thi_buoc_cho()
 
         except Exception as loi:
             self._xoa_trang_thai_giai()
@@ -1040,15 +1184,28 @@ class MainWindow(QMainWindow):
                 str(loi)
             )
 
+    def _buoc_day_du(self):
+        """Một bước đầy đủ không dừng ở xem trước (dùng cho Auto)."""
+        if self.buoc_cho is not None:
+            self._hoan_tat_buoc_cho()
+            return
+        if not self._dam_bao_solver():
+            return
+        if self.solver.isFinished():
+            return
+        self._tao_buoc_cho()
+        if self.buoc_cho is not None:
+            self._hoan_tat_buoc_cho()
+
     def buoc_truoc_lich_su(self):
-        if self.timer.isActive():
+        if self.timer.isActive() or self.buoc_cho is not None:
             return
         if not self.lich_su or self.vi_tri_lich_su <= 0:
             return
         self._hien_thi_muc_lich_su(self.vi_tri_lich_su - 1)
 
     def buoc_sau_lich_su(self):
-        if self.timer.isActive():
+        if self.timer.isActive() or self.buoc_cho is not None:
             return
         if (
             not self.lich_su
@@ -1061,6 +1218,8 @@ class MainWindow(QMainWindow):
         """Chạy nhanh toàn bộ bộ giải đang chọn bằng solve() để xem thống kê."""
         self.timer.stop()
         try:
+            self.buoc_cho = None
+            self.board.preview = None
             if self.nhap_de_tay:
                 self._dat_nhap_de_tay(False)
             puzzle = Puzzle.fromString(self._chuoi_de_goc())
@@ -1100,10 +1259,11 @@ class MainWindow(QMainWindow):
             )
             self.board.guess_cells.clear()
             self.board.last_change = None
+            self.board.preview = None
             self.board.update()
 
             view = self.trace.view_ket_qua_nhanh(ket_qua)
-            self.trace_panel.cap_nhat(view, False)
+            self.trace_panel.cap_nhat(view, False, False)
             self.trace_panel.dat_nut_lich_su(False, False)
 
             nhan, _ = self._mo_ta_ket_qua(ket_qua.status)
@@ -1139,11 +1299,7 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
 
     def bat_tu_dong(self):
-        if (
-            self.solver is not None
-            and self.solver.isFinished()
-            and not self._dang_xem_lich_su()
-        ):
+        if self._da_ket_thuc_hien_tai():
             return
 
         if self.nhap_de_tay:
@@ -1156,11 +1312,23 @@ class MainWindow(QMainWindow):
         self._cap_nhat_nut_dieu_khien()
 
     def chay_tu_dong(self):
-        self.buoc_tiep_theo()
+        try:
+            if self.buoc_cho is not None:
+                self._hoan_tat_buoc_cho()
+            elif self._dang_xem_lich_su():
+                self._hien_thi_muc_lich_su(self.vi_tri_lich_su + 1)
+            else:
+                self._buoc_day_du()
+        except Exception as loi:
+            self._xoa_trang_thai_giai()
+            ThongBaoDialog.loi(
+                self,
+                "Lỗi giải Sudoku",
+                "Đã xảy ra lỗi trong quá trình giải.",
+                str(loi)
+            )
 
-        if self.solver is None or (
-            self.solver.isFinished() and not self._dang_xem_lich_su()
-        ):
+        if self.solver is None or self._da_ket_thuc_hien_tai():
             self.tam_dung()
 
     def xu_ly_esc(self):

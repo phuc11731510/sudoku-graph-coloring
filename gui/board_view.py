@@ -1,10 +1,24 @@
 
+from dataclasses import dataclass
+
 from PySide6.QtWidgets import QWidget
 from PySide6.QtGui import QPainter, QPen, QColor, QFont, QBrush
 from PySide6.QtCore import Qt, QRectF, Signal
 
 # Tỉ lệ cạnh bàn cờ so với cạnh ngắn của vùng vẽ (dùng chung cho vẽ và bắt chuột)
 TY_LE_BAN_CO = 0.92
+
+
+@dataclass(frozen=True, slots=True)
+class XemTruocO:
+    """Thông tin bước sắp thực hiện để vẽ trực tiếp lên bàn cờ (nửa bước)."""
+
+    loai: str  # "assign" | "unassign" | "blocked" | "finish"
+    hang: int = -1
+    cot: int = -1
+    mau: int = 0
+    ung_vien: tuple[int, ...] = ()
+    o_ket: tuple[tuple[int, int], ...] = ()
 
 # Bang mau giao dien ban co (tap trung mot cho de de chinh)
 MAU_NGOAI = "#FFFFFF"
@@ -32,6 +46,12 @@ MAU_VIEN_VUA_TO = "#059669"
 MAU_VIEN_VUA_GO = "#DC2626"
 MAU_BONG_GO = "#DC2626"
 MAU_CHAM_DOAN = "#F59E0B"
+MAU_XEM_TRUOC_VIEN = "#4F46E5"
+MAU_XEM_TRUOC_NEN = "#EEF2FF"
+MAU_XEM_TRUOC_CHU = "#64748B"
+MAU_XEM_GO_VIEN = "#DC2626"
+MAU_XEM_GO_NEN = "#FEE2E2"
+MAU_XEM_GO_CHU = "#B91C1C"
 
 
 class BoardView(QWidget):
@@ -77,6 +97,9 @@ class BoardView(QWidget):
 
         # Cac o dang la khung doan tren duong di hien tai (ve cham vang nho)
         self.guess_cells = set()
+
+        # Xem truoc (nua buoc) se to/gỡ o nao: XemTruocO | None
+        self.preview = None
 
         # Cho phep nhan phim tren ban co
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -161,6 +184,19 @@ class BoardView(QWidget):
         if self.hien_ung_vien or so_dang_chon not in (None, 0):
             ung_vien = self._tinh_ung_vien()
 
+        # Xem truoc buoc sap thuc hien (nua buoc)
+        xem_truoc = self.preview
+        o_xem_truoc = (
+            (xem_truoc.hang, xem_truoc.cot)
+            if xem_truoc is not None and xem_truoc.loai in ("assign", "unassign")
+            else None
+        )
+        cac_o_bi_chan = (
+            xem_truoc.o_ket
+            if xem_truoc is not None and xem_truoc.loai == "blocked"
+            else ()
+        )
+
         # Ve mau nen cac o
         for i in range(9):
             for j in range(9):
@@ -209,6 +245,17 @@ class BoardView(QWidget):
                 if (i, j) in cac_o_loi:
                     mau_nen = QColor(MAU_LOI)
 
+                # Nen xem truoc (nua buoc) de nhan ra o sap tac dong
+                if xem_truoc is not None:
+                    if o_xem_truoc == (i, j):
+                        mau_nen = QColor(
+                            MAU_XEM_TRUOC_NEN
+                            if xem_truoc.loai == "assign"
+                            else MAU_XEM_GO_NEN
+                        )
+                    elif (i, j) in cac_o_bi_chan:
+                        mau_nen = QColor(MAU_XEM_GO_NEN)
+
                 painter.fillRect(o_vuong, mau_nen)
 
         # Ve cac con so
@@ -229,6 +276,13 @@ class BoardView(QWidget):
 
                 if (i, j) in cac_o_loi:
                     mau_chu = QColor(MAU_CHU_LOI)
+                    do_dam = QFont.Weight.Bold
+                elif (
+                    xem_truoc is not None
+                    and xem_truoc.loai == "unassign"
+                    and o_xem_truoc == (i, j)
+                ):
+                    mau_chu = QColor(MAU_XEM_GO_CHU)
                     do_dam = QFont.Weight.Bold
                 elif self.selected_cell == (i, j):
                     mau_chu = QColor(MAU_CHU_O_CHON)
@@ -278,6 +332,67 @@ class BoardView(QWidget):
                     )
             painter.setBrush(QBrush(Qt.BrushStyle.NoBrush))
 
+        # Xem truoc o se to (nua buoc): ve cac kha nang, to dam mau se chon
+        if (
+            xem_truoc is not None
+            and xem_truoc.loai == "assign"
+            and o_xem_truoc is not None
+        ):
+            hang_xt, cot_xt = o_xem_truoc
+            le_xt = o * 0.06
+            o_con_xt = (o - 2 * le_xt) / 3
+            font_xt = QFont(
+                "Segoe UI", max(7, int(o * 0.19))
+            )
+            font_xt_dam = QFont(
+                "Segoe UI", max(7, int(o * 0.19))
+            )
+            font_xt_dam.setWeight(QFont.Weight.Bold)
+            goc_x = x + cot_xt * o + le_xt
+            goc_y = y + hang_xt * o + le_xt
+            for so in xem_truoc.ung_vien:
+                hang_con = (so - 1) // 3
+                cot_con = (so - 1) % 3
+                o_con = QRectF(
+                    goc_x + cot_con * o_con_xt,
+                    goc_y + hang_con * o_con_xt,
+                    o_con_xt,
+                    o_con_xt,
+                )
+                if so == xem_truoc.mau:
+                    painter.save()
+                    painter.setPen(Qt.PenStyle.NoPen)
+                    painter.setBrush(QColor(MAU_XEM_TRUOC_VIEN))
+                    painter.drawRoundedRect(
+                        o_con.adjusted(1.5, 1.5, -1.5, -1.5),
+                        4,
+                        4,
+                    )
+                    painter.restore()
+                    painter.setFont(font_xt_dam)
+                    painter.setPen(QColor("#FFFFFF"))
+                else:
+                    painter.setFont(font_xt)
+                    painter.setPen(QColor(MAU_XEM_TRUOC_CHU))
+                painter.drawText(
+                    o_con,
+                    Qt.AlignmentFlag.AlignCenter,
+                    str(so),
+                )
+            if not xem_truoc.ung_vien:
+                painter.setFont(font_xt_dam)
+                painter.setPen(QColor(MAU_XEM_TRUOC_VIEN))
+                painter.drawText(
+                    QRectF(
+                        x + cot_xt * o,
+                        y + hang_xt * o,
+                        o,
+                        o,
+                    ),
+                    Qt.AlignmentFlag.AlignCenter,
+                    str(xem_truoc.mau),
+                )
+
         # Ve cac so ung vien trong cac o trong (chi khi bat)
         if self.hien_ung_vien:
             if ung_vien is None:
@@ -293,6 +408,12 @@ class BoardView(QWidget):
 
             for i in range(9):
                 for j in range(9):
+                    if (
+                        xem_truoc is not None
+                        and xem_truoc.loai == "assign"
+                        and o_xem_truoc == (i, j)
+                    ):
+                        continue
                     cac_so = ung_vien[i][j]
                     if not cac_so:
                         continue
@@ -392,6 +513,58 @@ class BoardView(QWidget):
             painter.setPen(pen)
             painter.drawRect(o_doi.adjusted(1.5, 1.5, -1.5, -1.5))
 
+        # Vien xem truoc (nua buoc): nét đứt tím cho ô sắp tô, đỏ cho ô sắp gỡ/ô bị chặn
+        if xem_truoc is not None:
+            if o_xem_truoc is not None and xem_truoc.loai in ("assign", "unassign"):
+                hang_xt, cot_xt = o_xem_truoc
+                o_xt = QRectF(
+                    x + cot_xt * o,
+                    y + hang_xt * o,
+                    o,
+                    o,
+                )
+                pen_xt = QPen(
+                    QColor(
+                        MAU_XEM_TRUOC_VIEN
+                        if xem_truoc.loai == "assign"
+                        else MAU_XEM_GO_VIEN
+                    ),
+                    2.6,
+                )
+                pen_xt.setStyle(Qt.PenStyle.DashLine)
+                pen_xt.setDashPattern([4.0, 2.5])
+                painter.setBrush(QBrush(Qt.BrushStyle.NoBrush))
+                painter.setPen(pen_xt)
+                painter.drawRect(o_xt.adjusted(1.5, 1.5, -1.5, -1.5))
+            elif xem_truoc.loai == "blocked":
+                pen_xt = QPen(QColor(MAU_XEM_GO_VIEN), 2.2)
+                pen_xt.setStyle(Qt.PenStyle.DashLine)
+                pen_xt.setDashPattern([3.0, 2.5])
+                for hang_xt, cot_xt in cac_o_bi_chan:
+                    o_xt = QRectF(
+                        x + cot_xt * o,
+                        y + hang_xt * o,
+                        o,
+                        o,
+                    )
+                    painter.setBrush(QBrush(Qt.BrushStyle.NoBrush))
+                    painter.setPen(pen_xt)
+                    painter.drawRect(o_xt.adjusted(1.5, 1.5, -1.5, -1.5))
+                    painter.setPen(QPen(QColor(MAU_XEM_GO_VIEN), 2.4))
+                    le_x = o * 0.28
+                    painter.drawLine(
+                        o_xt.left() + le_x,
+                        o_xt.top() + le_x,
+                        o_xt.right() - le_x,
+                        o_xt.bottom() - le_x,
+                    )
+                    painter.drawLine(
+                        o_xt.right() - le_x,
+                        o_xt.top() + le_x,
+                        o_xt.left() + le_x,
+                        o_xt.bottom() - le_x,
+                    )
+
         # Ve vien o dang chon
         if self.selected_cell is not None:
             hang_chon, cot_chon = self.selected_cell
@@ -400,7 +573,14 @@ class BoardView(QWidget):
                 and self.last_change[1] == hang_chon
                 and self.last_change[2] == cot_chon
             )
-            vien = 4.0 if cung_o_vua_doi else 1.5
+            cung_o_xem_truoc = (
+                o_xem_truoc == (hang_chon, cot_chon)
+            )
+            vien = (
+                4.0
+                if (cung_o_vua_doi or cung_o_xem_truoc)
+                else 1.5
+            )
             vien_rect = QRectF(
                 x + cot_chon * o + vien,
                 y + hang_chon * o + vien,
@@ -607,6 +787,7 @@ class BoardView(QWidget):
         self.user_cells.clear()
         self.last_change = None
         self.guess_cells.clear()
+        self.preview = None
         self.update()
 
     def reset_board(self):
@@ -619,4 +800,5 @@ class BoardView(QWidget):
         self.user_cells.clear()
         self.last_change = None
         self.guess_cells.clear()
+        self.preview = None
         self.update()

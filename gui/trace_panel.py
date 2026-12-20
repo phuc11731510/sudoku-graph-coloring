@@ -1,9 +1,15 @@
-"""Thẻ sự kiện và dải nhánh hiện tại nằm ngay dưới bàn cờ."""
+"""Thẻ sự kiện trực quan và dải nhánh hiện tại nằm ngay dưới bàn cờ."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetrics,
+    QPainter,
+    QPen,
+)
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -26,6 +32,356 @@ MAU_CHIP_CHU_1 = "#78350F"
 MAU_CHIP_CHU_2 = "#A16207"
 MAU_CHIP_CHU_2_MOI = "#92400E"
 MAU_CHU_GOI_Y = "#64748B"
+
+MAU_TILE = {
+    "idle": "#E2E8F0",
+    "guess": "#D97706",
+    "forced": "#059669",
+    "backtrack": "#EA580C",
+    "deadend": "#DC2626",
+    "solution": "#16A34A",
+    "finished": "#475569",
+}
+MAU_BADGE = {
+    "idle": ("#E2E8F0", "#64748B", "#CBD5E1"),
+    "guess": ("#FEF3C7", "#B45309", "#FCD34D"),
+    "forced": ("#D1FAE5", "#047857", "#6EE7B7"),
+    "backtrack": ("#FFEDD5", "#C2410C", "#FDBA74"),
+    "deadend": ("#FEE2E2", "#B91C1C", "#FCA5A5"),
+    "solution": ("#DCFCE7", "#166534", "#86EFAC"),
+    "finished": ("#E2E8F0", "#334155", "#CBD5E1"),
+}
+
+
+def _font(co_chu: int, dam: bool = False) -> QFont:
+    font = QFont("Segoe UI")
+    font.setPixelSize(co_chu)
+    if dam:
+        font.setWeight(QFont.Weight.DemiBold)
+    return font
+
+
+def _mau_tile(view: TraceView) -> str:
+    if view.loai_su_kien is None:
+        return MAU_TILE["idle"]
+    if view.thay_doi is not None:
+        loai, _hang, _cot, _mau = view.thay_doi
+        if loai == "assign":
+            if not view.la_quay_lui:
+                return "#2563EB"
+            return (
+                MAU_TILE["guess"]
+                if view.nhan_loai == "guess"
+                else MAU_TILE["forced"]
+            )
+        return (
+            MAU_TILE["deadend"]
+            if view.nhan == "NGÕ CỤT"
+            else MAU_TILE["backtrack"]
+        )
+    if view.che_do_nhanh:
+        if view.nhan_loai == "solution":
+            return MAU_TILE["solution"]
+        if view.nhan_loai == "deadend":
+            return MAU_TILE["deadend"]
+        return MAU_TILE["finished"]
+    return MAU_TILE.get(view.nhan_loai, MAU_TILE["finished"])
+
+
+def _glyph_tile(view: TraceView) -> str:
+    if view.loai_su_kien is None:
+        return "…"
+    if view.thay_doi is not None:
+        loai, _hang, _cot, mau = view.thay_doi
+        return str(mau) if loai == "assign" else "↶"
+    if view.nhan == "LỜI GIẢI" or view.nhan_loai == "solution":
+        return "✓"
+    if view.nhan_loai == "deadend":
+        return "!"
+    if view.nhan_loai == "backtrack":
+        return "↶"
+    return "■"
+
+
+def _tieu_de_hanh_dong(view: TraceView, xem_truoc: bool) -> str:
+    if view.che_do_nhanh:
+        if view.nhan_loai == "solution":
+            return "Chạy nhanh: đã giải xong"
+        if view.nhan == "BỊ KẸT":
+            return "Chạy nhanh: bị kẹt"
+        if view.nhan == "VÔ NGHIỆM":
+            return "Chạy nhanh: vô nghiệm"
+        if view.nhan == "GIỚI HẠN":
+            return "Chạy nhanh: chạm giới hạn"
+        return "Chạy nhanh: kết thúc"
+    if view.loai_su_kien is None:
+        return "Chưa có thao tác"
+    if view.thay_doi is not None:
+        loai, hang, cot, mau = view.thay_doi
+        if loai == "assign":
+            return (
+                f"{'Sắp tô' if xem_truoc else 'Đã tô'} "
+                f"ô ({hang + 1},{cot + 1}) = {mau}"
+            )
+        return (
+            f"{'Sắp gỡ' if xem_truoc else 'Đã gỡ'} "
+            f"màu {mau} ở ô ({hang + 1},{cot + 1})"
+        )
+    if view.nhan == "LỜI GIẢI":
+        return "Sắp chốt lời giải" if xem_truoc else "Đã tìm thấy lời giải"
+    if view.nhan == "HOÀN TẤT":
+        return "Sắp hoàn tất" if xem_truoc else "Đã giải xong"
+    if view.nhan == "BỊ KẸT":
+        return "Sắp dừng: bị kẹt" if xem_truoc else "Dừng: bị kẹt"
+    if view.nhan == "VÔ NGHIỆM":
+        return (
+            "Sắp kết luận: vô nghiệm"
+            if xem_truoc
+            else "Kết luận: vô nghiệm"
+        )
+    if view.nhan == "GIỚI HẠN":
+        return (
+            "Sắp dừng: chạm giới hạn"
+            if xem_truoc
+            else "Dừng: chạm giới hạn"
+        )
+    if view.nhan == "KHÔNG HỢP LỆ":
+        return "Đề không hợp lệ"
+    return "Sắp kết thúc" if xem_truoc else "Đã kết thúc"
+
+
+class EventVisual(QWidget):
+    """Khối trực quan cho một sự kiện: ô hành động, màu, khả năng và lý do ngắn."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("eventVisual")
+        self.setFixedHeight(58)
+        self.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Fixed,
+        )
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self._view: TraceView | None = None
+        self._xem_truoc = False
+
+    def cap_nhat(self, view: TraceView, xem_truoc: bool = False) -> None:
+        self._view = view
+        self._xem_truoc = bool(xem_truoc)
+        tooltip = view.cau
+        if view.chi_tiet:
+            tooltip += "\n" + view.chi_tiet
+        self.setToolTip(tooltip)
+        self.setAccessibleName(
+            _tieu_de_hanh_dong(view, xem_truoc) + " — " + view.cau
+        )
+        self.update()
+
+    def _ve_pill(
+        self,
+        painter: QPainter,
+        x: float,
+        y: float,
+        so: str,
+        nen: str,
+        chu: str,
+        vien: str,
+        rong: float = 21.0,
+        gach: bool = False,
+    ) -> None:
+        rect = QRectF(x, y, rong, 21.0)
+        painter.setPen(QPen(QColor(vien), 1.0))
+        painter.setBrush(QColor(nen))
+        painter.drawRoundedRect(rect, 6.0, 6.0)
+        painter.setFont(_font(10, True))
+        painter.setPen(QColor(chu))
+        painter.drawText(
+            rect,
+            Qt.AlignmentFlag.AlignCenter,
+            so,
+        )
+        if gach:
+            painter.setPen(QPen(QColor(chu), 1.2))
+            painter.drawLine(
+                rect.left() + 4.0,
+                rect.bottom() - 5.0,
+                rect.right() - 4.0,
+                rect.top() + 5.0,
+            )
+
+    def _ve_hang_ly_do(
+        self,
+        painter: QPainter,
+        x: float,
+        chu: str,
+        rong_con: float,
+    ) -> None:
+        if not chu or rong_con <= 12:
+            return
+        font = _font(11, False)
+        metrics = QFontMetrics(font)
+        chu_ve = metrics.elidedText(
+            chu, Qt.TextElideMode.ElideRight, int(rong_con)
+        )
+        painter.setFont(font)
+        painter.setPen(QColor(MAU_CHU_GOI_Y))
+        painter.drawText(
+            QRectF(x, 28.0, rong_con, 24.0),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            chu_ve,
+        )
+
+    def paintEvent(self, event) -> None:  # noqa: N802 (tên Qt)
+        view = self._view
+        if view is None:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        rong = float(self.width())
+
+        # Ô hành động bên trái
+        o_tile = QRectF(2.0, 6.0, 42.0, 42.0)
+        mau_tile = _mau_tile(view)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(mau_tile))
+        painter.drawRoundedRect(o_tile, 12.0, 12.0)
+        if self._xem_truoc:
+            pen_xt = QPen(QColor("#4F46E5"), 1.8)
+            pen_xt.setStyle(Qt.PenStyle.DashLine)
+            pen_xt.setDashPattern([3.5, 2.0])
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(pen_xt)
+            painter.drawRoundedRect(
+                QRectF(0.8, 4.8, 44.4, 44.4),
+                13.0,
+                13.0,
+            )
+        glyph = _glyph_tile(view)
+        font_glyph = _font(22 if len(glyph) == 1 else 18, True)
+        painter.setFont(font_glyph)
+        painter.setPen(QColor("#FFFFFF"))
+        painter.drawText(
+            o_tile,
+            Qt.AlignmentFlag.AlignCenter,
+            glyph,
+        )
+
+        # Badge loại sự kiện ở góc phải hàng tiêu đề
+        badge = view.nhan
+        font_badge = _font(9, True)
+        do_rong_badge = QFontMetrics(font_badge)
+        rong_badge = min(
+            rong - 60.0,
+            max(46.0, do_rong_badge.horizontalAdvance(badge) + 14.0),
+        )
+        x_badge = max(58.0, rong - rong_badge - 2.0)
+        o_badge = QRectF(x_badge, 2.0, rong_badge, 18.0)
+        nen_b, chu_b, vien_b = MAU_BADGE.get(
+            view.nhan_loai, MAU_BADGE["finished"]
+        )
+        painter.setPen(QPen(QColor(vien_b), 1.0))
+        painter.setBrush(QColor(nen_b))
+        painter.drawRoundedRect(o_badge, 8.0, 8.0)
+        painter.setFont(font_badge)
+        painter.setPen(QColor(chu_b))
+        painter.drawText(
+            o_badge,
+            Qt.AlignmentFlag.AlignCenter,
+            do_rong_badge.elidedText(
+                badge,
+                Qt.TextElideMode.ElideRight,
+                int(rong_badge - 8.0),
+            ),
+        )
+
+        # Tiêu đề hành động ngắn gọn
+        x_chu = 58.0
+        rong_tieu_de = max(0.0, x_badge - x_chu - 8.0)
+        font_td = _font(13, True)
+        do_rong_td = QFontMetrics(font_td)
+        tieu_de = _tieu_de_hanh_dong(view, self._xem_truoc)
+        painter.setFont(font_td)
+        painter.setPen(QColor("#0F172A"))
+        painter.drawText(
+            QRectF(x_chu, 2.0, rong_tieu_de, 21.0),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            do_rong_td.elidedText(
+                tieu_de,
+                Qt.TextElideMode.ElideRight,
+                max(10, int(rong_tieu_de)),
+            ),
+        )
+
+        # Hàng thứ hai: các viên màu / lý do ngắn
+        y_pill = 29.0
+        if view.loai_su_kien is None:
+            painter.setFont(_font(11, False))
+            painter.setPen(QColor(MAU_CHU_GOI_Y))
+            painter.drawText(
+                QRectF(x_chu, 28.0, rong - x_chu - 4.0, 24.0),
+                Qt.AlignmentFlag.AlignLeft
+                | Qt.AlignmentFlag.AlignVCenter,
+                "Bấm Nửa bước để xem ô sắp chọn",
+            )
+        elif view.thay_doi is not None:
+            loai, _hang, _cot, mau = view.thay_doi
+            if loai == "assign":
+                x = x_chu
+                if not view.la_quay_lui:
+                    mau_chon = "#2563EB"
+                elif view.nhan_loai == "guess":
+                    mau_chon = "#D97706"
+                else:
+                    mau_chon = "#059669"
+                for so in view.ung_vien:
+                    if so == mau:
+                        nen, chu, vien, gach = (
+                            mau_chon,
+                            "#FFFFFF",
+                            mau_chon,
+                            False,
+                        )
+                    elif so == view.mau_truoc and view.mau_truoc != 0:
+                        nen, chu, vien, gach = (
+                            "#FEE2E2",
+                            "#B91C1C",
+                            "#FCA5A5",
+                            True,
+                        )
+                    else:
+                        nen, chu, vien, gach = (
+                            "#F8FAFC",
+                            "#64748B",
+                            "#E2E8F0",
+                            False,
+                        )
+                    self._ve_pill(
+                        painter, x, y_pill, str(so),
+                        nen, chu, vien, gach=gach,
+                    )
+                    x += 24.0
+                self._ve_hang_ly_do(
+                    painter, x + 4.0, view.ly_do,
+                    rong - x - 8.0,
+                )
+            else:
+                self._ve_pill(
+                    painter, x_chu, y_pill, str(mau),
+                    "#FEE2E2", "#B91C1C", "#F87171",
+                    rong=23.0, gach=True,
+                )
+                self._ve_hang_ly_do(
+                    painter, x_chu + 31.0, view.ly_do,
+                    rong - x_chu - 37.0,
+                )
+        else:
+            self._ve_hang_ly_do(
+                painter, x_chu, view.ly_do,
+                rong - x_chu - 4.0,
+            )
+
+        painter.end()
 
 
 class BranchStrip(QWidget):
@@ -78,11 +434,7 @@ class BranchStrip(QWidget):
         co_chu: int = 12,
         dam: bool = False,
     ) -> None:
-        font = QFont("Segoe UI")
-        font.setPixelSize(co_chu)
-        if dam:
-            font.setWeight(QFont.Weight.DemiBold)
-        painter.setFont(font)
+        painter.setFont(_font(co_chu, dam))
         painter.setPen(QColor(MAU_CHU_GOI_Y))
         painter.drawText(
             rect,
@@ -136,7 +488,7 @@ class BranchStrip(QWidget):
         if view.loai_su_kien is None:
             self._ve_thong_bao(
                 painter,
-                "Chưa có bước nào — bấm Step hoặc Auto để bắt đầu.",
+                "Chưa có bước nào — bấm Nửa bước hoặc Auto để bắt đầu.",
             )
             painter.end()
             return
@@ -189,11 +541,8 @@ class BranchStrip(QWidget):
             painter.end()
             return
 
-        font_1 = QFont("Segoe UI")
-        font_1.setPixelSize(11)
-        font_1.setWeight(QFont.Weight.DemiBold)
-        font_2 = QFont("Segoe UI")
-        font_2.setPixelSize(10)
+        font_1 = _font(11, True)
+        font_2 = _font(10, False)
         do_rong_1 = QFontMetrics(font_1)
         do_rong_2 = QFontMetrics(font_2)
 
@@ -266,7 +615,7 @@ class BranchStrip(QWidget):
 
 
 class TracePanel(QWidget):
-    """Thẻ dòng sự kiện + nhánh hiện tại đặt dưới bàn cờ."""
+    """Thẻ diễn biến trực quan + nhánh hiện tại đặt dưới bàn cờ."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -294,6 +643,7 @@ class TracePanel(QWidget):
         tieu_de.setObjectName("traceHeading")
         self.nhan_buoc = QLabel("Chưa bắt đầu")
         self.nhan_buoc.setObjectName("traceStep")
+        self.nhan_buoc.setProperty("xem_truoc", "false")
         hang_dau.addWidget(tieu_de)
         hang_dau.addWidget(self.nhan_buoc)
         hang_dau.addStretch()
@@ -312,50 +662,8 @@ class TracePanel(QWidget):
         hang_dau.addWidget(self.btn_sau)
         layout.addLayout(hang_dau)
 
-        # Hàng sự kiện: nhãn loại + câu giải thích + dòng chi tiết.
-        hang_su_kien = QWidget()
-        hang_su_kien.setObjectName("traceEventRow")
-        hang_su_kien.setFixedHeight(56)
-        bo_cuc_su_kien = QHBoxLayout(hang_su_kien)
-        bo_cuc_su_kien.setContentsMargins(0, 0, 0, 0)
-        bo_cuc_su_kien.setSpacing(10)
-
-        self.nhan_loai = QLabel("SẴN SÀNG")
-        self.nhan_loai.setObjectName("traceBadge")
-        self.nhan_loai.setProperty("loai", "idle")
-        self.nhan_loai.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.nhan_loai.setSizePolicy(
-            QSizePolicy.Policy.Fixed,
-            QSizePolicy.Policy.Fixed,
-        )
-        bo_cuc_su_kien.addWidget(
-            self.nhan_loai,
-            0,
-            Qt.AlignmentFlag.AlignTop,
-        )
-
-        cot_chu = QVBoxLayout()
-        cot_chu.setContentsMargins(0, 0, 0, 0)
-        cot_chu.setSpacing(0)
-        self.nhan_cau = QLabel("")
-        self.nhan_cau.setObjectName("traceText")
-        self.nhan_cau.setWordWrap(True)
-        self.nhan_cau.setTextFormat(Qt.TextFormat.PlainText)
-        self.nhan_cau.setSizePolicy(
-            QSizePolicy.Policy.Ignored,
-            QSizePolicy.Policy.Preferred,
-        )
-        self.nhan_chi_tiet = QLabel("")
-        self.nhan_chi_tiet.setObjectName("traceDetail")
-        self.nhan_chi_tiet.setTextFormat(Qt.TextFormat.PlainText)
-        self.nhan_chi_tiet.setSizePolicy(
-            QSizePolicy.Policy.Ignored,
-            QSizePolicy.Policy.Fixed,
-        )
-        cot_chu.addWidget(self.nhan_cau)
-        cot_chu.addWidget(self.nhan_chi_tiet)
-        bo_cuc_su_kien.addLayout(cot_chu, 1)
-        layout.addWidget(hang_su_kien)
+        self.su_kien_visual = EventVisual()
+        layout.addWidget(self.su_kien_visual)
 
         # Hàng nhánh: tiêu đề + tóm tắt.
         hang_nhanh = QHBoxLayout()
@@ -365,6 +673,7 @@ class TracePanel(QWidget):
         nhan_nhanh.setObjectName("branchHeading")
         self.nhan_tom_tat = QLabel("")
         self.nhan_tom_tat.setObjectName("branchSummary")
+        self.nhan_tom_tat.setTextFormat(Qt.TextFormat.RichText)
         hang_nhanh.addWidget(nhan_nhanh)
         hang_nhanh.addStretch()
         hang_nhanh.addWidget(self.nhan_tom_tat)
@@ -373,22 +682,29 @@ class TracePanel(QWidget):
         self.branch_strip = BranchStrip()
         layout.addWidget(self.branch_strip)
 
-        self.cap_nhat(tao_view_ban_dau(), False)
+        self.cap_nhat(tao_view_ban_dau(), False, False)
         self.dat_nut_lich_su(False, False)
 
-    def _doi_nhan_nhan(self, nhan_loai: str) -> None:
-        self.nhan_loai.setProperty("loai", nhan_loai)
-        style = self.nhan_loai.style()
-        style.unpolish(self.nhan_loai)
-        style.polish(self.nhan_loai)
+    def _doi_nhan_buoc(self, xem_truoc: bool) -> None:
+        self.nhan_buoc.setProperty(
+            "xem_truoc", "true" if xem_truoc else "false"
+        )
+        style = self.nhan_buoc.style()
+        style.unpolish(self.nhan_buoc)
+        style.polish(self.nhan_buoc)
 
     def dat_ban_dau(self) -> None:
         """Đưa thẻ sự kiện và dải nhánh về trạng thái chưa bắt đầu."""
-        self.cap_nhat(tao_view_ban_dau(), False)
+        self.cap_nhat(tao_view_ban_dau(), False, False)
         self.dat_nut_lich_su(False, False)
 
-    def cap_nhat(self, view: TraceView, dang_xem_lai: bool = False) -> None:
-        """Hiển thị một `TraceView` lên thẻ sự kiện và dải nhánh."""
+    def cap_nhat(
+        self,
+        view: TraceView,
+        dang_xem_lai: bool = False,
+        xem_truoc: bool = False,
+    ) -> None:
+        """Hiển thị một `TraceView` lên khối trực quan và dải nhánh."""
         if view.che_do_nhanh:
             chu_buoc = "Chạy nhanh"
         elif view.so_buoc == 0 and view.loai_su_kien is None:
@@ -397,16 +713,14 @@ class TracePanel(QWidget):
                 chu_buoc += " · đang xem lại"
         else:
             chu_buoc = f"Bước {view.so_buoc}"
-            if dang_xem_lai:
+            if xem_truoc:
+                chu_buoc += " · xem trước"
+            elif dang_xem_lai:
                 chu_buoc += " · đang xem lại"
         self.nhan_buoc.setText(chu_buoc)
+        self._doi_nhan_buoc(xem_truoc)
 
-        self.nhan_loai.setText(view.nhan)
-        self._doi_nhan_nhan(view.nhan_loai)
-        self.nhan_cau.setText(view.cau)
-        self.nhan_cau.setToolTip(view.cau)
-        self.nhan_chi_tiet.setText(view.chi_tiet)
-        self.nhan_chi_tiet.setToolTip(view.chi_tiet)
+        self.su_kien_visual.cap_nhat(view, xem_truoc)
 
         if view.che_do_nhanh:
             tom_tat = "Chạy nhanh — không ghi từng bước"
@@ -417,9 +731,14 @@ class TracePanel(QWidget):
         else:
             bat_buoc = view.do_sau - view.so_doan_dang_mo
             tom_tat = (
-                f"Sâu {view.do_sau} · "
-                f"{view.so_doan_dang_mo} đoán · "
-                f"{bat_buoc} bắt buộc"
+                "<span style='color:#475569'>Sâu "
+                f"<b>{view.do_sau}</b></span>"
+                " &nbsp; "
+                "<span style='color:#B45309'>● "
+                f"{view.so_doan_dang_mo} đoán</span>"
+                " &nbsp; "
+                "<span style='color:#64748B'>● "
+                f"{bat_buoc} bắt buộc</span>"
             )
         self.nhan_tom_tat.setText(tom_tat)
         self.branch_strip.cap_nhat(view)

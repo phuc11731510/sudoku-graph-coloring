@@ -46,6 +46,9 @@ class TraceView:
     la_quay_lui: bool
     thay_doi: Optional[tuple[str, int, int, int]]
     che_do_nhanh: bool = False
+    ung_vien: tuple[int, ...] = ()
+    mau_truoc: int = 0
+    ly_do: str = ""
 
 
 @dataclass(slots=True)
@@ -102,7 +105,7 @@ def tao_view_ban_dau(
         None,
         "SẴN SÀNG",
         "idle",
-        "Chưa bắt đầu — bấm Step hoặc Auto để theo dõi thuật toán.",
+        "Chưa bắt đầu — bấm Nửa bước để xem trước bước kế tiếp.",
         chi_tiet,
         (),
         0,
@@ -246,6 +249,8 @@ class SolverTrace:
         )
         thay_doi: Optional[tuple[str, int, int, int]] = None
         ung_vien_truoc: tuple[int, ...] = ()
+        mau_truoc = 0
+        ly_do = ""
 
         if kind == StepKind.ASSIGN:
             ung_vien_truoc = ung_vien_tai_o(board_truoc, hang, cot)
@@ -277,7 +282,7 @@ class SolverTrace:
                     mau_truoc = (
                         da_thu_truoc[-1]
                         if da_thu_truoc
-                        else "?"
+                        else 0
                     )
                     if len(con_thu) <= 1:
                         cau = (
@@ -286,12 +291,14 @@ class SolverTrace:
                             f"không thành công → thử màu cuối "
                             f"{mau}."
                         )
+                        ly_do = f"màu {mau_truoc} thất bại → màu cuối"
                     else:
                         cau = (
                             f"Màu {mau_truoc} ở ô "
                             f"(hàng {hang + 1}, cột {cot + 1}) "
                             f"không thành công → thử màu {mau}."
                         )
+                        ly_do = f"màu {mau_truoc} thất bại → thử tiếp"
                     chi_tiet = (
                         f"Đã thử: {_chuoi_mau_gon(da_thu_truoc)} · "
                         f"còn thử: {_chuoi_mau_gon(con_thu)}"
@@ -308,6 +315,7 @@ class SolverTrace:
                         "Ứng viên trước bước: "
                         + _chuoi_mau(ung_vien_truoc)
                     )
+                    ly_do = f"còn {len(ung_vien_truoc)} khả năng"
                 else:
                     nhan = "BẮT BUỘC"
                     nhan_loai = "forced"
@@ -319,6 +327,7 @@ class SolverTrace:
                         "Ứng viên trước bước: "
                         + _chuoi_mau(ung_vien_truoc)
                     )
+                    ly_do = "chỉ còn 1 khả năng"
             else:
                 nhan = "TÔ MÀU"
                 nhan_loai = (
@@ -330,11 +339,13 @@ class SolverTrace:
                         f"{len(ung_vien_truoc)} khả năng → tô màu nhỏ "
                         f"nhất {mau}."
                     )
+                    ly_do = "chọn màu nhỏ nhất"
                 else:
                     cau = (
                         f"Ô (hàng {hang + 1}, cột {cot + 1}) chỉ còn "
                         f"1 khả năng → tô màu {mau}."
                     )
+                    ly_do = "chỉ còn 1 khả năng"
                 chi_tiet = (
                     "Ứng viên trước bước: "
                     + _chuoi_mau(ung_vien_truoc)
@@ -371,12 +382,14 @@ class SolverTrace:
                         f"{mau} khỏi ô (hàng {hang + 1}, "
                         f"cột {cot + 1}) để thử màu khác."
                     )
+                    ly_do = "ngõ cụt → thử màu khác"
                 else:
                     cau = (
                         "Ngõ cụt ở nhánh sâu hơn → lùi, gỡ màu "
                         f"{mau} khỏi ô (hàng {hang + 1}, "
                         f"cột {cot + 1})."
                     )
+                    ly_do = "ngõ cụt → lùi"
             elif khung_cu is not None and con_lai_sau:
                 nhan = "LÙI"
                 nhan_loai = "backtrack"
@@ -385,6 +398,7 @@ class SolverTrace:
                     f"(hàng {hang + 1}, cột {cot + 1}) không "
                     "thành công → gỡ màu để thử màu khác."
                 )
+                ly_do = "nhánh thất bại → thử màu khác"
             else:
                 nhan = "LÙI"
                 nhan_loai = "backtrack"
@@ -393,6 +407,7 @@ class SolverTrace:
                     f"(hàng {hang + 1}, cột {cot + 1}) → lùi, "
                     f"gỡ màu {mau}."
                 )
+                ly_do = "hết khả năng → lùi"
             chi_tiet = (
                 f"Tổng số lần lùi: {stats_sau.backtracks} · "
                 f"số ngõ cụt: {stats_sau.deadEnds}"
@@ -406,6 +421,7 @@ class SolverTrace:
                 f"Số nút: {stats_sau.nodes} · "
                 f"số lần lùi: {stats_sau.backtracks}"
             )
+            ly_do = f"{stats_sau.nodes} nút · {stats_sau.backtracks} lùi"
 
         elif kind == StepKind.FINISHED:
             nhan, nhan_loai, cau = self._mo_ta_ket_thuc(
@@ -415,6 +431,7 @@ class SolverTrace:
                 f"Số nút: {stats_sau.nodes} · "
                 f"số lần lùi: {stats_sau.backtracks}"
             )
+            ly_do = f"{stats_sau.nodes} nút · {stats_sau.backtracks} lùi"
 
         else:
             nhan = "SỰ KIỆN"
@@ -424,17 +441,20 @@ class SolverTrace:
 
         khung = self._frames_view()
         return TraceView(
-            self.so_buoc,
-            kind,
-            nhan,
-            nhan_loai,
-            cau,
-            chi_tiet,
-            khung,
-            len(khung),
-            sum(1 for f in khung if f.la_doan),
-            self.la_quay_lui,
-            thay_doi,
+            so_buoc=self.so_buoc,
+            loai_su_kien=kind,
+            nhan=nhan,
+            nhan_loai=nhan_loai,
+            cau=cau,
+            chi_tiet=chi_tiet,
+            khung=khung,
+            do_sau=len(khung),
+            so_doan_dang_mo=sum(1 for f in khung if f.la_doan),
+            la_quay_lui=self.la_quay_lui,
+            thay_doi=thay_doi,
+            ung_vien=ung_vien_truoc,
+            mau_truoc=mau_truoc,
+            ly_do=ly_do,
         )
 
     def view_ket_qua_nhanh(self, ket_qua: SolveResult) -> TraceView:
@@ -464,16 +484,20 @@ class SolverTrace:
             f"thời gian: {thoi_gian_ms:.2f} ms"
         )
         return TraceView(
-            0,
-            StepKind.FINISHED,
-            nhan,
-            nhan_loai,
-            cau,
-            chi_tiet,
-            (),
-            0,
-            0,
-            self.la_quay_lui,
-            None,
-            True,
+            so_buoc=0,
+            loai_su_kien=StepKind.FINISHED,
+            nhan=nhan,
+            nhan_loai=nhan_loai,
+            cau=cau,
+            chi_tiet=chi_tiet,
+            khung=(),
+            do_sau=0,
+            so_doan_dang_mo=0,
+            la_quay_lui=self.la_quay_lui,
+            thay_doi=None,
+            che_do_nhanh=True,
+            ly_do=(
+                f"{stats.nodes} nút · {stats.backtracks} lùi · "
+                f"{thoi_gian_ms:.2f} ms"
+            ),
         )

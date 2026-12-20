@@ -283,6 +283,11 @@ QLabel#traceStep {
     background: transparent;
 }
 
+QLabel#traceStep[xem_truoc="true"] {
+    color: #4338CA;
+    font-weight: 700;
+}
+
 QPushButton#traceNav {
     background-color: #FFFFFF;
     border: 1px solid #CBD5E1;
@@ -308,71 +313,6 @@ QPushButton#traceNav:disabled {
     background-color: #F1F5F9;
     border-color: #E2E8F0;
     color: #CBD5E1;
-}
-
-QLabel#traceBadge {
-    border-radius: 8px;
-    padding: 3px 8px;
-    font-size: 10px;
-    font-weight: 700;
-    background-color: #E2E8F0;
-    color: #64748B;
-    border: 1px solid #CBD5E1;
-}
-
-QLabel#traceBadge[loai="guess"] {
-    background-color: #FEF3C7;
-    color: #B45309;
-    border-color: #FCD34D;
-}
-
-QLabel#traceBadge[loai="forced"] {
-    background-color: #D1FAE5;
-    color: #047857;
-    border-color: #6EE7B7;
-}
-
-QLabel#traceBadge[loai="backtrack"] {
-    background-color: #FFEDD5;
-    color: #C2410C;
-    border-color: #FDBA74;
-}
-
-QLabel#traceBadge[loai="deadend"] {
-    background-color: #FEE2E2;
-    color: #B91C1C;
-    border-color: #FCA5A5;
-}
-
-QLabel#traceBadge[loai="solution"] {
-    background-color: #DCFCE7;
-    color: #166534;
-    border-color: #86EFAC;
-}
-
-QLabel#traceBadge[loai="finished"] {
-    background-color: #E2E8F0;
-    color: #334155;
-    border-color: #CBD5E1;
-}
-
-QLabel#traceBadge[loai="idle"] {
-    background-color: #E2E8F0;
-    color: #64748B;
-    border-color: #CBD5E1;
-}
-
-QLabel#traceText {
-    color: #0F172A;
-    font-size: 12px;
-    font-weight: 600;
-    background: transparent;
-}
-
-QLabel#traceDetail {
-    color: #64748B;
-    font-size: 11px;
-    background: transparent;
 }
 
 QLabel#branchHeading {
@@ -408,6 +348,7 @@ QComboBox {
     color: #1E293B;
     selection-background-color: #BFDBFE;
     selection-color: #1E3A8A;
+    outline: none;
 }
 
 QLineEdit:hover,
@@ -446,6 +387,7 @@ QPushButton {
     min-height: 20px;
     background-color: #F1F5F9;
     color: #334155;
+    outline: none;
 }
 
 QPushButton:hover:enabled {
@@ -474,6 +416,20 @@ QPushButton#load:hover:enabled {
 
 QPushButton#load:pressed:enabled {
     background-color: #BFDBFE;
+}
+
+QPushButton#halfstep {
+    background-color: #EEF2FF;
+    color: #4338CA;
+}
+
+QPushButton#halfstep:hover:enabled {
+    background-color: #E0E7FF;
+    border-color: #A5B4FC;
+}
+
+QPushButton#halfstep:pressed:enabled {
+    background-color: #C7D2FE;
 }
 
 QPushButton#step {
@@ -670,6 +626,7 @@ QCheckBox#candidateSwitch::indicator:checked:hover {
 
 QPushButton#menuButton:focus,
 QPushButton#load:focus,
+QPushButton#halfstep:focus,
 QPushButton#step:focus,
 QPushButton#auto:focus,
 QPushButton#pause:focus,
@@ -681,6 +638,7 @@ QPushButton#erase:focus,
 QPushButton#traceNav:focus,
 QPushButton#dialogButtonSecondary:focus {
     border: 2px solid #2563EB;
+    outline: none;
 }
 
 QPushButton#dialogButton:focus {

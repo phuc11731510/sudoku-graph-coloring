@@ -1,6 +1,6 @@
 # Walkthrough: Đồng bộ giao diện PySide6 vào dự án
 
-Cập nhật: 2026-12-21 (đổi biểu tượng ứng dụng sang bảng Sudoku 9×9 nền trắng với 4 ô màu; thêm `.ico` đa kích thước và AppUserModelID để taskbar Windows dùng biểu tượng riêng thay vì icon Python; gộp nút Độ khó vào NEW GAME theo độ khó đang chọn; thêm chế độ nhập đề bằng tay từ bàn cờ trống, bấm lại đúng số để xóa; bỏ nút Gợi ý; thêm thẻ dòng sự kiện + dải nhánh dưới bàn cờ, lịch sử xem lại, nút Giải tới cuối, phím tắt, hoàn tác/làm lại, xác nhận trước thao tác xóa và viền focus/thứ tự Tab). Trạng thái: **đã kéo commit `776ed41` (“Add Sudoku GUI”), đã sửa mục 3.1 trong Google Doc, đã đồng bộ dữ liệu UML, đã sửa nhóm lỗi giao diện 1–7, đã tái cấu trúc giao diện, đã thay hộp thoại thông báo, đổi biểu tượng, gộp chọn độ khó, thêm nhập đề bằng tay, bỏ Gợi ý, thêm minh họa thuật toán + Giải tới cuối + phím tắt + hoàn tác/xác nhận; đã chạy thử lại.**
+Cập nhật: 2026-12-21 (đổi biểu tượng ứng dụng sang bảng Sudoku 9×9 nền trắng với 4 ô màu; thêm `.ico` đa kích thước và AppUserModelID để taskbar Windows dùng biểu tượng riêng thay vì icon Python; gộp nút Độ khó vào NEW GAME theo độ khó đang chọn; thêm chế độ nhập đề bằng tay từ bàn cờ trống, bấm lại đúng số để xóa; bỏ nút Gợi ý; thêm nút Nửa bước + Step hai pha, thẻ diễn biến trực quan EventVisual + dải nhánh dưới bàn cờ, lịch sử xem lại, nút Giải tới cuối, phím tắt, hoàn tác/làm lại, xác nhận trước thao tác xóa và viền focus/thứ tự Tab). Trạng thái: **đã kéo commit `776ed41` (“Add Sudoku GUI”), đã sửa mục 3.1 trong Google Doc, đã đồng bộ dữ liệu UML, đã sửa nhóm lỗi giao diện 1–7, đã tái cấu trúc giao diện, đã thay hộp thoại thông báo, đổi biểu tượng, gộp chọn độ khó, thêm nhập đề bằng tay, bỏ Gợi ý, thêm minh họa thuật toán + Giải tới cuối + phím tắt + hoàn tác/xác nhận; chia Step thành Nửa bước xem trước + Step thực hiện, thay panel chữ bằng EventVisual và bỏ khung chấm focus mặc định (outline:none); đã chạy thử lại.**
 
 Tài liệu này ghi lại đợt chỉnh sửa khi bạn của bạn thêm gói `gui/`, đồng thời là hướng dẫn chạy **chương trình chính** (`gui/main.py`) để dùng cho báo cáo và demo. Bản thiết kế ban đầu vẫn nằm ở `Walkthrough/walkthrough-gui.md`; khi hai tài liệu khác nhau thì bản thực tế trong `gui/` và tài liệu này đúng hơn.
 
@@ -35,12 +35,13 @@ Trước đây báo cáo ghi “Gói giao diện là phần dự kiến, chưa c
 
 | Lớp | Kế thừa | Vai trò |
 |---|---|---|
-| `MainWindow` | `QMainWindow` | Cửa sổ chính; ghép các widget, nối nút/phím tắt với engine, giữ bộ giải/trace/lịch sử/timer/cửa sổ thống kê, điều phối nhập đề bằng tay, hoàn tác và xác nhận |
-| `BoardView` | `QWidget` | Tự vẽ bàn cờ bằng `QPainter`, chọn ô, tô màu theo trạng thái, làm nổi ô cùng số/ứng viên, vẽ dấu ô vừa thay đổi + bóng số vừa gỡ + chấm đoán; phát tín hiệu nhập/xóa/lệnh cho `MainWindow` |
-| `TracePanel` | `QWidget` | Thẻ dòng sự kiện ngay dưới bàn cờ: số bước, nút ‹/› xem lại, badge loại sự kiện, câu giải thích, dòng chi tiết và tóm tắt nhánh |
+| `MainWindow` | `QMainWindow` | Cửa sổ chính; ghép các widget, nối nút/phím tắt với engine, giữ bộ giải/trace/lịch sử/bước chờ xem trước (`BuocCho`)/timer/cửa sổ thống kê, điều phối nhập đề bằng tay, hoàn tác và xác nhận |
+| `BoardView` | `QWidget` | Tự vẽ bàn cờ bằng `QPainter`, chọn ô, tô màu theo trạng thái, làm nổi ô cùng số/ứng viên, vẽ dấu ô vừa thay đổi + bóng số vừa gỡ + chấm đoán + xem trước nửa bước (`XemTruocO`); phát tín hiệu nhập/xóa/lệnh cho `MainWindow` |
+| `TracePanel` | `QWidget` | Thẻ dòng sự kiện ngay dưới bàn cờ: nhãn bước (có “xem trước”/“đang xem lại”), nút ‹/›, khối trực quan `EventVisual`, tóm tắt nhánh dạng màu và `BranchStrip` |
+| `EventVisual` | `QWidget` | Vẽ khối sự kiện trực quan: ô hành động màu + glyph, nhãn loại, tiêu đề ngắn, các viên màu ứng viên/lý do ngắn; câu đầy đủ nằm trong tooltip |
 | `BranchStrip` | `QWidget` | Tự vẽ thanh đường đi (đoạn vàng = đoán, xám = bắt buộc) và các chip đoán đang mở kèm màu đang thử/màu còn thử; tooltip liệt kê khung |
 | `SolverTrace` | thuần Python | Theo dõi `StepEvent`, bàn cờ trước bước và hiệu số thống kê để dựng câu giải thích, ngăn xếp khung đoán; kèm các dataclass `TraceView`, `FrameView`, `HistoryEntry` |
-| `ControlPanel` | `QScrollArea` | Ô nhập đề, nút Nhập đề, chọn độ khó + NEW GAME, chọn thuật toán, công tắc ứng viên, các nút Step/Auto/Pause/Reset/Giải tới cuối/Kiểm tra kết quả |
+| `ControlPanel` | `QScrollArea` | Ô nhập đề, nút Nhập đề, chọn độ khó + NEW GAME, chọn thuật toán, công tắc ứng viên, các nút Nửa bước/Step/Auto/Pause/Reset/Giải tới cuối/Kiểm tra kết quả |
 | `NumberPad` | `QWidget` | Lưới 3×3 các nút số 1–9 và nút “Xóa số” |
 | `StatsPanel` | `QWidget` | Hiển thị trạng thái và các bộ đếm trong cửa sổ thống kê riêng |
 | `ThongBaoDialog` | `QDialog` | Hộp thoại thông báo đồng bộ QSS cho các loại info/success/warning/error; hỗ trợ thêm chế độ hai nút Hủy/Đồng ý cho `xac_nhan()` |
@@ -86,22 +87,23 @@ Bố cục mới: thanh tiêu đề trên cùng (tên chương trình, dòng ph�
 | Nhập đề bằng tay | Ở chế độ này (cờ `nhap_de_tay` / `BoardView.che_do_nhap_de`), chọn ô rồi nhập số bằng `NumberPad` hoặc bàn phím; số được ghi vào cả `board` và `given_board`, hiển thị như ô cho sẵn. **Nhập lại đúng số đó lần nữa sẽ xóa số**; Backspace/Delete hoặc nút “Xóa số” cũng xóa. Bắt đầu Step/Auto hoặc nạp đề khác sẽ tắt chế độ nhập tay |
 | Chọn thuật toán | Ô chọn được nạp từ `SolverFactory.allKinds()`: 4 thuật toán |
 | Kiểu phá hòa (DSATUR) | Khung “KIỂU PHÁ HÒA” tự hiện khi chọn thuật toán có DSATUR (Quay lui DSATUR hoặc Tham lam DSATUR) và tự ẩn với hai thuật toán còn lại; hai lựa chọn: “Chỉ số nhỏ nhất” (`TieBreak.LOWEST_INDEX`) và “Nhiều ô kề chưa tô nhất” (`TieBreak.MOST_UNCOLORED_NEIGHBORS`) |
-| Step | Mỗi lần bấm gọi `begin()` ở lần đầu rồi `step()` một lần; với quay lui gặp `SOLUTION_FOUND` thì gọi thêm `step()` kế tiếp (không đổi bàn cờ) để chốt `FINISHED` ngay trong thao tác; ghi lịch sử, cập nhật bàn cờ, dòng sự kiện và thống kê |
-| Auto | `QTimer` 300 ms gọi lặp `buoc_tiep_theo()`; nếu đang xem lại lịch sử thì phát lại các mốc đã ghi rồi mới đi tiếp; dừng khi tới mốc mới nhất và bộ giải kết thúc |
+| Nửa bước | Tạo bộ giải/trace nếu chưa có rồi gọi trước một `step()` (và gom `FINISHED` nếu gặp `SOLUTION_FOUND` ở quay lui) nhưng **chưa đổi bàn cờ/lịch sử**; lưu `BuocCho`, vẽ xem trước trên bàn cờ (`BoardView.preview`) và trên `EventVisual`; nút Nửa bước và ‹/› tạm tắt khi đang có bước chờ |
+| Step | Nếu đang có bước chờ (`BuocCho`) thì chốt: thêm mục vào lịch sử, áp dụng bàn cờ/thống kê/`TracePanel`, hiện hộp thoại nếu kết thúc. Nếu chưa có bước chờ thì **chuẩn bị xem trước** (chưa tô ngay); bấm Step lần nữa mới thực sự tô/gỡ. Khi đang xem lại lịch sử thì Step tiến một mốc lịch sử |
+| Auto | `QTimer` 300 ms chạy bước đầy đủ (bỏ qua pha xem trước): nếu đang có bước chờ thì chốt bước đó trước, sau đó mỗi nhịp chuẩn bị + chốt ngay; nếu đang xem lại lịch sử thì phát lại các mốc đã ghi; dừng khi tới mốc mới nhất và bộ giải kết thúc |
 | Pause | Dừng timer, giữ nguyên trạng thái giải hiện tại |
 | Reset | Hỏi xác nhận nếu có thay đổi/bộ giải đã chạy; dừng timer, xóa bộ giải, lịch sử bước, lịch sử hoàn tác, thống kê và thẻ dòng sự kiện; đưa bàn cờ về `given_board` (giữ số đề/nhập tay) |
 | Kiểm tra kết quả | Báo nếu còn ô trống, nếu có số trùng hàng/cột/khối, hoặc chúc mừng nếu bàn cờ đủ 81 ô hợp lệ |
 | Chọn độ khó | Chọn Dễ / Trung bình / Khó / Chuyên gia trong `combo_do_kho`; dòng nhắc “Chọn độ khó rồi bấm NEW GAME để tạo đề mới.” và nút NEW GAME nằm ngay dưới |
 | Bảng thống kê | Nút ☰ mở/đóng một cửa sổ nhỏ riêng (`QDialog` không chặn) chứa `StatsPanel`; lần đầu căn giữa cửa sổ chính; không chiếm chỗ hay làm co cột điều khiển bên phải; hiển thị trạng thái, số nút, số lần lùi, số ô đã tô, số lần chọn, số bước bắt buộc, số ngõ cụt, độ sâu tối đa |
 | Giải tới cuối | Tạo bộ giải mới theo thuật toán/kiểu phá hòa đang chọn rồi gọi `solve()` từ đề gốc ngay lập tức; dừng Auto nếu đang chạy; điền bàn cờ cuối, cập nhật bảng thống kê, thẻ sự kiện (có thời gian ms), tự mở cửa sổ thống kê nếu đang ẩn và báo ngắn trên `statusBar`; bị tắt khi bộ giải đã kết thúc ở mốc hiện tại |
-| Dòng sự kiện & giải thích | Thẻ `TracePanel` ngay dưới bàn cờ: badge loại sự kiện (ĐOÁN, BẮT BUỘC, ĐỔI MÀU, LÙI, NGÕ CỤT, LỜI GIẢI, HOÀN TẤT, BỊ KẸT…), câu giải thích tự nhiên, dòng chi tiết ứng viên/thống kê; dựng từ `StepEvent` + bàn cờ trước bước + hiệu số `stats()`, không sửa engine |
-| Dấu ô vừa thay đổi & chấm đoán | `BoardView.last_change` vẽ viền xanh lá `#059669` quanh ô vừa tô, viền đỏ nét đứt `#DC2626` quanh ô vừa gỡ kèm bóng số vừa gỡ (khi tắt ứng viên); các ô là khung đoán đang mở có chấm vàng `#F59E0B` ở góc trên-phải |
+| Dòng sự kiện trực quan | `TracePanel` + `EventVisual` ngay dưới bàn cờ: ô hành động màu 42×42 (glyph số màu/mũi tên gỡ/dấu ✓/…), badge loại sự kiện, tiêu đề ngắn (“Sắp tô ô (r,c) = d”, “Đã gỡ màu d ở ô (r,c)”…), hàng viên màu ứng viên (màu chọn tô đậm, màu đã thử gạch đỏ, còn lại xám) kèm lý do ngắn (“còn 3 khả năng”, “ngõ cụt → lùi”…); câu đầy đủ + chi tiết trong tooltip; dựng từ `StepEvent` + bàn cờ trước bước + hiệu số `stats()`, không sửa engine |
+| Dấu ô vừa thay đổi & chấm đoán | `BoardView.last_change` vẽ viền xanh lá `#059669` quanh ô vừa tô, viền đỏ nét đứt `#DC2626` quanh ô vừa gỡ kèm bóng số vừa gỡ (khi tắt ứng viên); các ô là khung đoán đang mở có chấm vàng `#F59E0B` ở góc trên-phải. Khi nửa bước xem trước: ô sắp tô nền tím nhạt `#EEF2FF`, viền tím nét đứt `#4F46E5`, bên trong vẽ 3×3 khít ứng viên với màu sẽ chọn tô `#4F46E5`; ô sắp gỡ nền/hiền đỏ `#FEE2E2`/`#DC2626`; ô sắp kẹt vẽ nền đỏ nhạt + viền nét đứt + dấu × |
 | Nhánh hiện tại | `BranchStrip` vẽ thanh đường đi (đoạn vàng = đoán, xám = bắt buộc) và các chip lần đoán đang mở (tọa độ, màu đang thử, màu còn thử); tóm tắt “Sâu … · … đoán · … bắt buộc”; tooltip liệt kê các khung gần nhất; tham lam hiện thông báo một nhánh không quay lui |
 | Lịch sử bước & xem lại | Mỗi bước lưu ảnh chụp 81 số (`bytes`), bản sao `SearchStats` và `TraceView`, giữ tối đa 1000 mốc; nút ‹/› trong thẻ dòng sự kiện xem bước trước/sau; `Step`/`Auto` khi đang xem lại sẽ phát lại lịch sử rồi mới đi tiếp; bàn cờ và thống kê hiển thị đúng mốc đang xem |
-| Phím tắt | Bàn cờ có focus: mũi tên di chuyển ô đang chọn (chưa chọn thì bắt đầu (0,0)), 1–9 nhập, Backspace/Delete xóa, Esc bỏ chọn hoặc dừng Auto, Space = Step, A = Auto, P = Pause. Toàn cục: Ctrl+R = Reset, Ctrl+Z/Ctrl+Y = hoàn tác/làm lại (khi focus ở ô nhập đề thì hoàn tác/làm lại chữ của ô nhập) |
+| Phím tắt | Bàn cờ có focus: mũi tên di chuyển ô đang chọn (chưa chọn thì bắt đầu (0,0)), 1–9 nhập, Backspace/Delete xóa, Esc bỏ chọn hoặc dừng Auto, Space = Step (lần đầu chuẩn bị xem trước, lần sau chốt), A = Auto, P = Pause. Toàn cục: Ctrl+R = Reset, Ctrl+Z/Ctrl+Y = hoàn tác/làm lại (khi focus ở ô nhập đề thì hoàn tác/làm lại chữ của ô nhập) |
 | Hoàn tác / làm lại | `Ctrl+Z`/`Ctrl+Y` hoàn tác/làm lại từng thao tác nhập/xóa của người dùng ở cả chế độ thường và nhập đề tay (lưu `board`, `given_board`, `user_cells`); đưa ô vừa sửa vào trạng thái chọn; xóa lịch sử khi nạp đề/Reset/bắt đầu giải |
 | Xác nhận thao tác xóa | Trước Reset, NEW GAME hoặc Nhập đề khi bàn cờ đã bị sửa/bộ giải đã chạy, `ThongBaoDialog.xac_nhan()` hỏi hai nút Hủy/Đồng ý; hủy giữ nguyên trạng thái (nếu Auto đang chạy thì tạm dừng trong lúc hỏi và chạy lại khi hủy) |
-| Focus & Tab | Viền focus xanh 2 px trong `theme.qss` cho nút/ô chọn/công tắc; `_dat_thu_tu_tab()` đặt thứ tự Tab: nút ☰ → bàn cờ → nút lịch sử → nút quá trình giải → bảng số → ô nhập/điều khiển; khởi động đặt focus ở bàn cờ |
+| Focus & Tab | Viền focus xanh 2 px trong `theme.qss` cho nút/ô chọn/công tắc; `outline: none` trên `QPushButton`, `QLineEdit`, `QComboBox`, công tắc để bỏ khung chấm mặc định của Windows khi Tab; `_dat_thu_tu_tab()` đặt thứ tự Tab: nút ☰ → bàn cờ → nút lịch sử → Nửa bước → Step → Auto → Pause → Reset → Giải tới cuối → Kiểm tra → bảng số → ô nhập/điều khiển; khởi động đặt focus ở bàn cờ |
 
 Các nhãn trong ô chọn thuật toán (theo `SolverFactory.displayName`): “Quay lui thường”, “Quay lui DSATUR”, “Tham lam thứ tự cố định”, “Tham lam DSATUR”. Hai lựa chọn trong ô “KIỂU PHÁ HÒA”: “Chỉ số nhỏ nhất” và “Nhiều ô kề chưa tô nhất”; lựa chọn này chỉ có tác dụng khi thuật toán là DSATUR.
 
@@ -169,6 +171,8 @@ Người dùng bấm Reset
   → board.reset_board()
 ```
 
+Ghi chú 2026-12-21: luồng Step/Auto ở trên được cập nhật thêm pha **Nửa bước** (`BuocCho`) — xem mục 2.11; Step lần đầu chỉ chuẩn bị xem trước, Step lần sau mới chốt vào bàn cờ/lịch sử, còn Auto vẫn chạy bước đầy đủ.
+
 Đường dẫn ngân hàng đề được tính từ vị trí tệp `gui/main.py`: `Path(__file__).resolve().parent.parent / "data" / "puzzle_bank.txt"`, nên không phụ thuộc thư mục đang đứng khi chạy.
 
 ### 2.5. Sửa lỗi trạng thái và khóa thao tác (2026-12-20)
@@ -196,6 +200,8 @@ Các nút và ô chọn được cập nhật tập trung bởi `_cap_nhat_nut_d
 | Đã kết thúc | Tắt | Tắt | Tắt | Khóa | Khóa (bấm Reset để mở khóa/sửa) |
 
 Từ 2026-12-21, luật khóa là `khoa = (solver is not None) or timer.isActive()`: hễ đã có bộ giải (đang chạy, đã xong hoặc đang xem lại) thì `combo_thuat_toan`, `combo_pha_hoa` và việc nhập/xóa bàn cờ đều bị khóa cho đến khi Reset; trước đây sau khi giải xong các điều khiển được mở lại. Nút `Giải tới cuối` bật khi chưa kết thúc ở mốc hiện tại (kể cả lúc Auto đang chạy — bấm sẽ dừng Auto và chạy nhanh) và tắt khi bộ giải đã xong ở mốc mới nhất.
+
+Bổ sung 2026-12-21 (Nửa bước/Step hai pha): khi đang có `buoc_cho` thì nút Nửa bước, ‹/› bị tắt, Step được bật để chốt bước chờ, Auto được bật (nhịp đầu chốt bước chờ rồi chạy tiếp bước đầy đủ), Reset/New Game/Nhập đề hỏi xác nhận và sẽ hủy bước chờ nếu đồng ý; `khoa` vẫn đúng vì đã có solver. Bảng trên giữ nguyên cho trạng thái không có bước chờ.
 
 ### 2.6. Công tắc hiển thị ứng viên dạng switch và bảng màu theo trạng thái (2026-12-20)
 
@@ -280,12 +286,12 @@ Các màu, kích thước và bo góc của widget được gom về `gui/theme.
 **Bố cục thẻ bàn cờ (trái):**
 
 - `BoardView` và `TracePanel` nằm chung trong `boardCard`: `BoardView` giãn theo chiều cao, `TracePanel` cao cố định 166 px nằm dưới (cách 8 px). Trên cửa sổ 1200×800 đo được: `BoardView` 514×499, bàn cờ vẽ vuông ~459 px (tỉ lệ `TY_LE_BAN_CO = 0.92` dùng chung cho cả vẽ và bắt chuột), `TracePanel` 514×166 ở y=520; nhờ vậy bàn cờ dịch lên phía trên và phần dưới dùng để thể hiện dòng sự kiện + nhánh.
-- `TracePanel` gồm: hàng tiêu đề “DÒNG SỰ KIỆN” + nhãn bước + hai nút ‹/› (`traceNav`); hàng sự kiện 56 px (badge màu `traceBadge` theo dynamic property `loai`, câu chính `traceText`, dòng chi tiết `traceDetail`); hàng “NHÁNH HIỆN TẠI” + tóm tắt; `BranchStrip` cao 42 px.
+- (Đã thay giao diện thẻ ở mục 2.11) `TracePanel` hiện gồm: hàng tiêu đề “DÒNG SỰ KIỆN” + nhãn bước + hai nút ‹/› (`traceNav`); khối `EventVisual` cao 58 px vẽ ô hành động + badge + tiêu đề ngắn + viên màu/lý do ngắn; hàng “NHÁNH HIỆN TẠI” + tóm tắt màu; `BranchStrip` cao 42 px.
 - `BranchStrip` vẽ thanh đường đi chia đều theo số khung (vàng `#F59E0B` = đoán, xám `#CBD5E1` = bắt buộc, khung cuối đậm hơn) và các chip đoán đang mở từ phải sang trái (tọa độ, màu đang thử / chờ thử, các màu còn thử; chip mới nhất nền `#FEF3C7` viền `#D97706`, chip cũ hơn nền `#FFFBEB` viền `#FCD34D`), bỏ bớt chip cũ thành `+N` khi không đủ chỗ. Tooltip liệt kê tối đa 12 khung cuối kèm nhãn đoán/bắt buộc. Khi thuật toán là tham lam, dải hiện “Tham lam đi một nhánh duy nhất, không có lần đoán đang mở.”; khi chạy nhanh bằng `solve()`, hiện thông báo không ghi lịch sử từng bước.
 
 **Mô hình `gui/solver_trace.py` (thuần Python):**
 
-- `FrameView(hang, cot, mau, con_lai, la_doan, so_ung_vien)` và `TraceView(so_buoc, loai_su_kien, nhan, nhan_loai, cau, chi_tiet, khung, do_sau, so_doan_dang_mo, la_quay_lui, thay_doi, che_do_nhanh)` là dữ liệu bất biến để `TracePanel`/`BoardView`/lịch sử hiển thị.
+- `FrameView(hang, cot, mau, con_lai, la_doan, so_ung_vien)` và `TraceView(so_buoc, loai_su_kien, nhan, nhan_loai, cau, chi_tiet, khung, do_sau, so_doan_dang_mo, la_quay_lui, thay_doi, che_do_nhanh, ung_vien, mau_truoc, ly_do)` là dữ liệu bất biến để `TracePanel`/`EventVisual`/`BoardView`/lịch sử hiển thị; `ly_do` là lý do ngắn cho khối trực quan, `cau`/`chi_tiet` giữ câu đầy đủ cho tooltip.
 - `HistoryEntry(board: bytes, stats: SearchStats, view: TraceView)` là một mốc lịch sử; `SolverTrace` giữ `_frames`, `so_buoc`, `la_quay_lui`, `ten_thuat_toan` và tạo `TraceView` qua `ghi_nhan(event, board_truoc, stats_truoc, stats_sau, trang_thai_ket_thuc=None)`; `view_ket_qua_nhanh(ket_qua)` tạo thẻ cho lần chạy `solve()`.
 - Với `ASSIGN`: tính lại tập ứng viên của ô từ bàn cờ **trước** bước (`ung_vien_tai_o` theo đúng hàng/cột/khối như engine). 1 ứng viên → badge `BẮT BUỘC`; ≥2 và là lần thử đầu của khung → `ĐOÁN`; nếu đang thử tiếp một ô vừa gỡ màu (khung treo `mau=0` cùng tọa độ) → `ĐỔI MÀU` kèm câu “Màu cũ … không thành công → thử màu …” và chi tiết ứng viên ban đầu/đã thử/còn thử. Tham lam dùng badge `TÔ MÀU`, câu “tô màu nhỏ nhất …”, không gọi là đoán.
 - Với `UNASSIGN`: so sánh `stats_sau.deadEnds > stats_truoc.deadEnds` để biết có ngõ cụt ở nhánh sâu hơn ngay trước bước lùi (`NGÕ CỤT`) hay chỉ nhánh thử màu thất bại (`LÙI`). Nếu khung còn ứng viên chưa thử → “không thành công → gỡ màu để thử màu khác”; nếu không còn → “Đã thử hết các khả năng của ô … → lùi”. Sau khi gỡ, khung treo lại nếu còn màu, hoặc bị bỏ nếu kiệt.
@@ -310,7 +316,51 @@ Các màu, kích thước và bo góc của widget được gom về `gui/theme.
 - Phím tắt: `QShortcut` cửa sổ cho `Ctrl+Z`, `Ctrl+Y`, `Ctrl+R`; `BoardView` phát lệnh cho `Space/A/P/Esc`. `Esc` đang Auto thì dừng Auto trước, không thì bỏ chọn ô. `F1` chưa gắn vì hộp thoại Trợ giúp nằm trong phần để sau.
 - Focus/Tab: `_dat_thu_tu_tab()` nối chuỗi `btn_an_thong_ke → board → btn_truoc → btn_sau → Step → Auto → Pause → Reset → Giải tới cuối → Kiểm tra → 1..9 → Xóa số → ô nhập → Nhập đề → combo độ khó → NEW GAME → combo thuật toán → combo phá hòa → công tắc ứng viên`; Qt tự bỏ qua widget đang ẩn/khóa.
 - `ThongBaoDialog`: thêm tham số `co_huy`, `chu_nut_dong`, `chu_nut_huy`; nút phụ `dialogButtonSecondary`; `ThongBaoDialog.xac_nhan(...) -> bool` trả `True` khi `exec() == Accepted`. Các hộp thoại một nút cũ giữ nguyên nút “Đóng”.
-- Theme: thêm khối style cho `tracePanel`, `traceHeading`, `traceStep`, `traceNav`, `traceBadge` theo `loai`, `traceText`, `traceDetail`, `branchHeading`, `branchSummary`, nút `finish`, `dialogButtonSecondary` và các luật `:focus` cho nút/ô chọn/công tắc (viền 2 px xanh `#2563EB`, riêng nút chính hộp thoại dùng `#1E3A8A`).
+- Theme: còn `tracePanel`, `traceHeading`, `traceStep` (thêm `[xem_truoc="true"]`), `traceNav`, `branchHeading`, `branchSummary`, nút `halfstep`/`finish`, `dialogButtonSecondary` và các luật `:focus` cho nút/ô chọn/công tắc (viền 2 px xanh `#2563EB`, riêng nút chính hộp thoại dùng `#1E3A8A`); đã bỏ `traceBadge`/`traceText`/`traceDetail` khi chuyển sang `EventVisual`.
+
+### 2.11. Nửa bước xem trước, Step hai pha, thẻ diễn biến trực quan và sửa khung focus (2026-12-21)
+
+**Vì sao đổi:** (1) bấm Step trước đây tô màu ngay nên khó thấy thuật toán đang chọn ô nào, vì sao chọn màu đó; (2) thẻ dòng sự kiện cũ nhiều chữ, khó đọc nhanh; (3) khi Tab/điều hướng bàn phím trên Windows, nút nhận thêm khung chấm đen bên trong viền focus xanh (do style Windows vẽ focus rect mặc định khi có `State_KeyboardFocusChange`).
+
+**Nửa bước (`Nửa bước` + `Step` hai pha):**
+
+- `ControlPanel` thêm `btn_nua_buoc` (objectName `halfstep`, nhãn **Nửa bước**) đặt trước `Step`; `Step` vẫn giữ nhãn tiếng Anh. Có tooltip giải thích: Nửa bước xem trước ô/màu/lý do chưa tô; Step chốt bước đang xem trước, nếu chưa xem trước thì lần bấm đầu là chuẩn bị.
+- Khi bấm `Nửa bước` (hoặc bấm `Step` lần đầu chưa có bước chờ):
+  1. `_dam_bao_solver()` tạo bộ giải + `SolverTrace` + mốc lịch sử ban đầu nếu chưa có (báo lỗi nếu đề xung đột).
+  2. `_tao_buoc_cho()` gọi `solver.step()` để biết sự kiện kế tiếp (nếu là `SOLUTION_FOUND` ở quay lui thì gọi thêm `step()` lấy `FINISHED` như trước), dựng các `HistoryEntry` bằng `_tao_muc_lich_su()` nhưng **chưa thêm vào `lich_su`**, lưu vào `BuocCho(mucs, view, ket_thuc)`.
+  3. `_hien_thi_buoc_cho()` tạo `XemTruocO` cho `BoardView.preview`, xóa tạm `last_change` của bước trước, cập nhật `TracePanel` ở chế độ xem trước (`Bước N · xem trước`, nhãn tím) và `StatsPanel` ghi “Đang xem trước” (số liệu vẫn là mốc đã chốt); nút Nửa bước + ‹/› tắt, Step/Auto bật.
+  4. `board.board` và `board.solver_cells` vẫn là trạng thái trước bước → chưa có ô nào bị tô thật.
+- Khi bấm `Step` (hoặc `Space`) lúc đang có `BuocCho`: `_hoan_tat_buoc_cho()` chốt — thêm `mucs` vào lịch sử (giữ tối đa 1000 mốc), xóa `board.preview`, gọi `_hien_thi_muc_lich_su(mốc cuối)` để áp dụng bàn cờ/thống kê/`TracePanel`/chấm đoán; nếu `ket_thuc` thì dừng timer và hiện hộp thoại kết quả. Bấm Step khi chưa có bước chờ luôn chỉ chuẩn bị xem trước, nên muốn tô thật cần thao tác kế tiếp (ví dụ Nửa bước → Step, hoặc Step → Step).
+- `Auto` giữ nhịp bước đầy đủ: mỗi tick `chay_tu_dong()` gọi `_buoc_day_du()` — nếu đang có bước chờ thì chốt trước, ngược lại `_dam_bao_solver()` + `_tao_buoc_cho()` + `_hoan_tat_buoc_cho()` ngay trong nhịp; khi xem lại lịch sử thì phát lại một mốc; dừng khi `_da_ket_thuc_hien_tai()`. Nút Nửa bước bị tắt khi Auto đang chạy, đang có bước chờ, đang xem lại hoặc đã xong.
+- `BuocCho` bị hủy (không chốt) khi Reset/NEW GAME/Nhập đề đồng ý (qua `_xoa_trang_thai_giai()`), khi bấm Giải tới cuối, hoặc khi có lỗi; nếu hộp thoại xác nhận bị Hủy thì bước chờ và preview vẫn còn nguyên. Trong lúc có bước chờ, ‹/› lịch sử bị tắt.
+
+**Xem trước trực tiếp trên bàn cờ (`BoardView.preview` kiểu `XemTruocO`):**
+
+- `XemTruocO(loai, hang, cot, mau, ung_vien, o_ket)` là dataclass bất biến trong `gui/board_view.py`; `_tao_xem_truoc(view)` suy ra từ `TraceView`: `assign`/`unassign` theo `thay_doi`; `blocked` khi sắp kết thúc vì bị kẹt (gồm mọi ô trống không còn ứng viên trên bàn cờ trước bước); `finish` cho `LỜI GIẢI`/kết thúc khác.
+- Ô sắp tô: nền `#EEF2FF`, viền tím nét đứt `#4F46E5` (2,6 px, `[4, 2.5]`), bên trong vẽ lưới 3×3 các khít ứng viên trước bước: màu sẽ chọn là khít tím đặc `#4F46E5` chữ trắng, các màu khác chữ xám `#64748B`. Nếu công tắc ứng viên cũng bật, ô xem trước không vẽ trùng lưới ứng viên thường.
+- Ô sắp gỡ: nền `#FEE2E2`, chữ số đỏ `#B91C1C`, viền đỏ nét đứt `#DC2626` (2,6 px).
+- Ô sắp kẹt: nền `#FEE2E2`, viền đỏ nét đứt + dấu × đỏ 2 nét trong ô.
+- Nếu ô xem trước cũng đang được chọn, viền chọn xanh lùi vào trong 4 px để không che viền nét đứt. Khi chốt, `_hien_thi_muc_lich_su()` xóa `preview` và hiển thị `last_change` xanh/đỏ như mục 2.10.
+
+**Thẻ diễn biến trực quan (`EventVisual` thay cho các nhãn câu dài):**
+
+- `TracePanel` giữ kích thước 166 px: hàng tiêu đề 24 px → `EventVisual` 58 px → hàng “NHÁNH HIỆN TẠI” → `BranchStrip` 42 px. Không còn `QLabel` câu dài/dòng chi tiết/badge QSS cũ; `EventVisual` tự vẽ bằng `QPainter`:
+  - Ô hành động 42×42 bên trái: màu theo loại (đoán `#D97706`, bắt buộc `#059669`, tham lam `#2563EB`, lùi `#EA580C`, ngõ cụt `#DC2626`, lời giải `#16A34A`, kết thúc `#475569`); glyph là chữ số màu sẽ tô, `↶` khi gỡ, `✓` khi lời giải, `!` khi bị kẹt/…; chế độ xem trước thêm vòng tím nét đứt quanh ô hành động.
+  - Badge loại sự kiện ở góc phải hàng tiêu đề (`ĐOÁN`, `BẮT BUỘC`, `ĐỔI MÀU`, `LÙI`, `NGÕ CỤT`, `LỜI GIẢI`, `HOÀN TẤT`, `BỊ KẸT`…), cùng bảng màu badge cũ.
+  - Tiêu đề ngắn một dòng: “Sắp tô ô (r,c) = d” / “Đã tô ô (r,c) = d” / “Sắp gỡ màu d ở ô (r,c)” / “Đã gỡ màu d ở ô (r,c)” / “Sắp chốt lời giải” / “Đã tìm thấy lời giải” / “Sắp dừng: bị kẹt”… (tự elide nếu hẹp).
+  - Hàng hai: với ô sắp/đã tô là các viên màu 21×21 cho từng khít ứng viên — màu được chọn tô đặc màu hành động chữ trắng; màu đã thử thất bại (`mau_truoc`) nền hồng nhạt chữ đỏ gạch chéo; các khít khác nền xám nhạt; sau đó là lý do ngắn (`ly_do`: “còn 3 khả năng”, “màu 4 thất bại → thử tiếp”, “ngõ cụt → lùi”…). Với gỡ màu: viên màu đỏ gạch chéo + lý do. Với lời giải/kết thúc/chạy nhanh: dòng số liệu ngắn (“51 nút · 0 lùi”, “43 nút · 0 lùi · 4.63 ms”). Trạng thái ban đầu gợi ý “Bấm Nửa bước để xem ô sắp chọn”.
+  - Tooltip + accessible name của `EventVisual` vẫn giữ câu đầy đủ (`cau`) và chi tiết kỹ thuật (`chi_tiet`) để tra cứu khi cần.
+- Tóm tắt nhánh trong `TracePanel` dùng rich text có màu: “Sâu N · ● x đoán (hổ phách) · ● y bắt buộc (xám)”; `BranchStrip` giữ thanh đường đi + chip đoán + tooltip như mục 2.10. Khi xem trước, nhãn bước đổi thành “Bước N · xem trước” màu chàm `#4338CA` qua dynamic property `xem_truoc="true"`.
+- `SolverTrace` bổ sung vào `TraceView`: `ung_vien` (khít ứng viên trước bước), `mau_truoc` (màu vừa thất bại khi `ĐỔI MÀU`), `ly_do` (cụm ngắn cho `EventVisual`); các trường `cau`/`chi_tiet` cũ vẫn giữ cho tooltip/tài liệu.
+
+- Phím tắt `Ctrl+Z`/`Ctrl+Y`/`Ctrl+R` dùng `QShortcut` ngữ cảnh `ApplicationShortcut`: hoạt động cả khi cửa sổ thống kê nhỏ đang active (vẫn không kích hoạt khi hộp thoại modal mở); `Space/A/P/Esc` vẫn thuộc bàn cờ khi có focus.
+
+**Sửa khung chấm focus khi Tab/điều hướng bàn phím:**
+
+- Nguyên nhân: style Windows (`windows11`/`windowsvista`/`Windows`) vẽ thêm `PE_FrameFocusRect` nét chấm đen bên trong nút khi focus có `State_KeyboardFocusChange` (ví dụ vừa nhấn Tab), chồng lên viền focus xanh 2 px của QSS. Kiểm thử offscreen bằng `QTest.keyClick(Tab)` cho thấy 288 điểm ảnh tối màu trong nút Step.
+- Cách sửa: thêm `outline: none;` vào các luật nền của `QPushButton`, `QLineEdit`, `QComboBox` (và giữ ở `QCheckBox#candidateSwitch`) cùng các luật `:focus` tương ứng; viền focus xanh `#2563EB` vẫn do `border` QSS đảm nhiệm. Sau khi sửa, cùng phép thử Tab trên `windowsvista`: 0 điểm ảnh tối trong nút Step, viền xanh vẫn còn.
+- Không đổi nhãn tiếng Anh hiện có (`Step`, `Auto`, `Pause`, `Reset`, `NEW GAME`); nút mới là tiếng Việt **Nửa bước**.
+
 ## 3. Khác biệt so với bản thiết kế cũ (`walkthrough-gui.md`)
 
 Bản thiết kế ngày 2026-12-06 được viết trước khi có mã. Bản thực tế đơn giản hơn ở phần trực quan hóa từng bước và bổ sung phần chơi Sudoku:
@@ -331,6 +381,7 @@ Bản thiết kế ngày 2026-12-06 được viết trước khi có mã. Bản 
 | Tạo đề theo độ khó | Có trong thiết kế | Đã gộp vào NEW GAME: chọn độ khó rồi NEW GAME dùng `PuzzleGenerator` + `Difficulty` |
 | Nhập đề bằng tay | Chưa có | Có: ô nhập trống rồi bấm Nhập đề sẽ ra bàn cờ trống; nhập số trực tiếp, bấm lại đúng số để xóa; bắt đầu giải thì chốt làm đề |
 | Chơi tay | Có trong thiết kế | Đã có: chọn ô, nhập/xóa số, tô đỏ ô trùng, kiểm tra kết quả; thêm phím tắt, hoàn tác/làm lại, xác nhận trước Reset/NEW GAME/Nhập đề |
+| Nửa bước xem trước | Chưa có | Đã có nút “Nửa bước” + `BuocCho` + preview trực tiếp trên bàn cờ (`XemTruocO`) và `EventVisual`; Step chốt bước chờ, bấm Step khi chưa xem trước sẽ chuẩn bị trước chứ không tô ngay |
 
 Vì vậy khi viết Chương 4 cần mô tả đúng bản thực tế: giao diện hiện có bàn cờ, nhập đề/New Game, bốn thuật toán, chọn kiểu phá hòa cho DSATUR, Step/Auto/Pause/Reset/Giải tới cuối, thống kê, kiểm tra, sinh đề theo độ khó, dòng sự kiện + dải nhánh dưới bàn cờ, lịch sử xem lại, phím tắt, hoàn tác/làm lại và xác nhận trước thao tác xóa (không còn Gợi ý); **không** được ghi là đã có bản đồ độ bão hòa, so sánh nhiều bộ giải, `QThread`, “Tô màu thật”, hộp thoại Trợ giúp, `QSettings` hay bố cục thích ứng nếu chưa cài đặt.
 
@@ -361,7 +412,7 @@ Các đoạn vẫn giữ định dạng: `NORMAL_TEXT`, căn đều, 14 pt, giã
 | `index.html`, `main.js` | Đổi tiêu đề trang thành “UML Dự án Sudoku”; tăng phiên bản tệp tĩnh lên `?v=20261217a` để trình duyệt không dùng bản đệm cũ |
 | `README.md` | Cập nhật mô tả dự án và bảng tệp |
 
-Kiểm tra dữ liệu sau các đợt sửa (cập nhật 2026-12-21): 43 lớp (42 lớp có `read > 0` cùng thẻ `BasicTypes`, thêm `TracePanel`, `BranchStrip`, `SolverTrace`, `TraceView`, `FrameView`, `HistoryEntry`, `BuocSuaO`), 72 quan hệ, 6 gói; mọi `from`/`to` của quan hệ đều trỏ tới lớp có thật; `read` của các lớp liên tiếp 1–42; `node --check` không báo lỗi cú pháp cho `common.js`, `diagram.js`, `main.js`.
+Kiểm tra dữ liệu sau các đợt sửa (cập nhật 2026-12-21): 46 lớp (45 lớp có `read > 0` cùng thẻ `BasicTypes`, thêm `TracePanel`, `BranchStrip`, `SolverTrace`, `TraceView`, `FrameView`, `HistoryEntry`, `BuocSuaO`, `EventVisual`, `XemTruocO`, `BuocCho`), 77 quan hệ, 6 gói; mọi `from`/`to` của quan hệ đều trỏ tới lớp có thật; `read` của các lớp liên tiếp 1–45; `node --check` không báo lỗi cú pháp cho `common.js`, `diagram.js`, `main.js`.
 
 Lưu ý: trang UML hiện vẫn là **sơ đồ lớp** (thêm lớp giao diện), chưa có **sơ đồ gói** cho Hình 3.1. Muốn xem: chạy `py -m http.server 8000` trong `uml-engine/` rồi mở `http://localhost:8000`.
 
@@ -418,10 +469,11 @@ Cửa sổ mở ra có tiêu đề **“Sudoku - Graph Coloring”**, kích thư
 
 **Mẹo trình diễn mới (2026-12-21):**
 
-- **Dòng sự kiện + nhánh:** bấm Step vài lần rồi nhìn thẻ dưới bàn cờ: badge `ĐOÁN`/`BẮT BUỘC`/`ĐỔI MÀU`/`LÙI`/`NGÕ CỤT`, câu giải thích, dòng chi tiết; ô vào viền xanh lá, ô bị gỡ viền đỏ nét đứt kèm bóng số; các ô đoán có chấm vàng; dải nhánh vẽ đoạn vàng/xám và chip đoán đang mở (rê chuột để xem tooltip các khung).
+- **Nửa bước → Step:** bấm **Nửa bước** để xem trước ô sắp chọn trên bàn cờ (ô tím nét đứt + các khít ứng viên, màu sẽ chọn tô đậm) và trên `EventVisual` (ô hành động + viên màu + lý do ngắn); bấm **Step** để thực sự tô/gỡ. Bấm Step liền hai lần khi chưa xem trước cũng cho cùng kết quả: lần đầu chuẩn bị, lần sau chốt.
+- **Thẻ diễn biến trực quan:** nhìn `EventVisual` + dải nhánh: ô hành động màu, badge `ĐOÁN`/`BẮT BUỘC`/`ĐỔI MÀU`/`LÙI`/`NGÕ CỤT`, viên màu ứng viên (màu cũ gạch đỏ, màu chọn tô đậm) và lý do ngắn; rê chuột lên khối sự kiện/dải nhánh để xem câu đầy đủ + chi tiết kỹ thuật; ô vừa tô viền xanh lá, ô bị gỡ viền đỏ nét đứt + bóng số, ô đoán có chấm vàng.
 - **Giải tới cuối:** chọn thuật toán rồi bấm **Giải tới cuối** để xem ngay bàn cờ cuối, bảng thống kê (tự mở) và dòng thời gian ms; rất nhanh so với Auto 300 ms/bước (quay lui thường trên đề mẫu ~42 phút nếu chờ Auto).
 - **Xem lại lịch sử:** sau khi chạy, bấm **‹**/ **›** trong thẻ dòng sự kiện để xem lại từng bước (tối đa 1000 mốc gần nhất); khi đang xem lại có thể bấm `Step`/`Auto` để phát lại tới mốc mới nhất.
-- **Phím tắt:** bấm vào bàn cờ rồi dùng mũi tên để chọn ô, `Space` = Step, `A` = Auto, `P` = Pause, `Esc` = bỏ chọn/dừng Auto, `Ctrl+R` = Reset, `Ctrl+Z`/`Ctrl+Y` = hoàn tác/làm lại thao tác nhập; khi đang gõ trong ô “ĐỀ SUDOKU” thì `Ctrl+Z`/`Ctrl+Y` hoàn tác/làm lại chữ của ô nhập.
+- **Phím tắt:** bấm vào bàn cờ rồi dùng mũi tên để chọn ô, `Space` = Step (lần đầu xem trước, lần sau chốt), `A` = Auto (bước đầy đủ), `P` = Pause, `Esc` = bỏ chọn/dừng Auto, `Ctrl+R` = Reset, `Ctrl+Z`/`Ctrl+Y` = hoàn tác/làm lại thao tác nhập; khi đang gõ trong ô “ĐỀ SUDOKU” thì `Ctrl+Z`/`Ctrl+Y` hoàn tác/làm lại chữ của ô nhập.
 - **Xác nhận:** sửa vài ô rồi bấm Reset/NEW GAME/Nhập đề sẽ hiện hộp thoại Hủy/Đồng ý để tránh mất trạng thái.
 
 ### 6.4. Lỗi thường gặp
@@ -456,12 +508,12 @@ Trên máy hiện tại (Python 3.13.5, PySide6 6.9.2):
 
 - `py -c "import PySide6; print(PySide6.__version__)"` → `6.9.2`.
 - `py -c "import gui.main"` → không lỗi.
-- Chạy thử khởi động offscreen: tiêu đề “Sudoku - Graph Coloring”; 4 thuật toán; 4 mức độ khó; ban đầu có 6 nút quá trình giải Step/Auto/Pause/Reset/Giải tới cuối/Kiểm tra kết quả; Step/Auto/Giải tới cuối bật, Pause tắt, ô chọn thuật toán và bàn cờ mở khóa; focus ban đầu ở `BoardView`.
+- Chạy thử khởi động offscreen: tiêu đề “Sudoku - Graph Coloring”; 4 thuật toán; 4 mức độ khó; ban đầu có 7 nút quá trình giải Nửa bước/Step/Auto/Pause/Reset/Giải tới cuối/Kiểm tra kết quả; Nửa bước/Step/Auto/Giải tới cuối bật, Pause tắt, ô chọn thuật toán và bàn cờ mở khóa; focus ban đầu ở `BoardView`.
 - Kiểm tra độ khó + NEW GAME: `combo_do_kho` có 4 mục với item data `Difficulty.EASY/MEDIUM/HARD/EXPERT`; nút “Độ khó” đã bỏ; bấm NEW GAME cho từng mức độ tạo đề đúng mức, statusBar báo “Đã tạo đề mới mức độ …”, không còn cảnh báo “Lỗi nạp đề”.
 - Kiểm tra nhập đề bằng tay: ô nhập trống → bấm Nhập đề → bàn cờ 81 số 0, `nhap_de_tay = True`, `BoardView.che_do_nhap_de = True`; nhập 5 bằng bảng số vào ô (0,0) ghi cả `board` và `given_board`; bấm lại 5 xóa về 0; gõ phím 3 rồi gõ lại 3 cũng xóa về 0; nhập vài số rồi bấm Step: chế độ nhập tay tắt, bộ giải tạo bình thường, các số đã nhập giữ làm đề; Reset khôi phục đúng đề vừa nhập; nhập lại chuỗi 81 ký tự tắt chế độ nhập tay.
 - Kiểm tra khóa khi giải: sau một bước Step, ô chọn thuật toán/kiểu phá hòa bị khóa, nhập số bị chặn với thông báo “Bàn cờ đang khóa khi giải hoặc xem lại kết quả. Hãy bấm Reset nếu muốn sửa.”; sau khi giải xong bàn cờ vẫn khóa cho tới khi Reset (có xác nhận).
 - Kiểm tra Auto với đề xung đột (`55` + 79 dấu chấm): timer tự dừng sau lần báo “Lỗi Sudoku”, `solver = None`, các nút và ô chọn mở khóa trở lại.
-- Kiểm tra **bỏ Gợi ý**: `ControlPanel` không còn `btn_goi_y`; `BoardView` không còn `hint_cells`; `MainWindow` không còn `goi_y_sudoku`; `theme.qss` không còn `#hint`; thẻ QUÁ TRÌNH GIẢI còn 6 nút Step/Auto/Pause/Reset/Giải tới cuối/Kiểm tra kết quả.
+- Kiểm tra **bỏ Gợi ý**: `ControlPanel` không còn `btn_goi_y`; `BoardView` không còn `hint_cells`; `MainWindow` không còn `goi_y_sudoku`; `theme.qss` không còn `#hint`; thẻ QUÁ TRÌNH GIẢI có 7 nút Nửa bước/Step/Auto/Pause/Reset/Giải tới cuối/Kiểm tra kết quả.
 - Chạy hết bằng DSATUR: bảng thống kê ghi “Trạng thái: Đã giải xong”; hộp thoại “Thuật toán đã kết thúc. Đã tìm thấy lời giải.”; Step/Auto tắt, Pause tắt.
 - Chạy hết bằng Tham lam thứ tự cố định: bảng thống kê ghi “Trạng thái: Bị kẹt”; hộp thoại “Thuật toán đã kết thúc. Bộ giải bị kẹt vì có ô không còn màu hợp lệ.”
 - Kiểm tra ẩn/hiện và truyền kiểu phá hòa (offscreen): `PLAIN_BACKTRACKING` và `GREEDY_FIXED_ORDER` ẩn khung; `DSATUR_BACKTRACKING` và `GREEDY_DSATUR` hiện khung; chọn “Nhiều ô kề chưa tô nhất” rồi Step cho `selector.tieBreak is TieBreak.MOST_UNCOLORED_NEIGHBORS` ở cả hai bộ giải DSATUR; Quay lui thường vẫn dùng `FirstUncoloredSelector`.
@@ -476,8 +528,8 @@ Trên máy hiện tại (Python 3.13.5, PySide6 6.9.2):
 - Hộp thoại thông báo: `ThongBaoDialog` hiển thị 420×149 px (offscreen) với badge màu đúng loại (`#2563EB`, `#059669`, `#D97706`, `#DC2626`); toàn bộ lời gọi `QMessageBox` đã được thay thế; kiểm tra các hộp thoại lỗi tạo đề, nhập đề lỗi, chưa hoàn thành, kết thúc giải và chúc mừng đều có tiêu đề + nội dung + chi tiết.
 - Biểu tượng ứng dụng: `app_icon.svg` (bảng Sudoku 9×9 nền trắng, 4 ô màu) render thành `app_icon.ico` 7 kích thước (16–256 px); `nap_icon().isNull() == False`; `availableSizes()` có đủ 16, 24, 32, 48, 64, 128, 256; biểu tượng cửa sổ chính, QApplication, cửa sổ thống kê, hộp thoại và ảnh 44×44 trên header đã gắn.
 - Taskbar Windows: `SetCurrentProcessExplicitAppUserModelID` trả về 0 (S_OK) và `GetCurrentProcessExplicitAppUserModelID` đọc lại đúng `Sudoku.GraphColoring.Desktop.1`; `QIcon` nạp từ `.ico` có đủ các kích thước.
-- **Bố cục mới 2026-12-21:** cửa sổ 1200×800; `BoardView` trong thẻ trái 514×499, bàn cờ vẽ vuông ~459 px (`TY_LE_BAN_CO=0.92`), `TracePanel` 514×166 ngay dưới; `TracePanel` vẽ đủ câu sự kiện + dòng chi tiết + dải nhánh không bị cắt (ô chữ cao 43 px, chi tiết 13 px trong hàng 56 px); bàn cờ dịch lên so với trước.
-- **Trace/Step:** chạy quay lui thường hết đề mẫu bằng Step 8366 lần gọi (lần cuối tự gọi thêm `FINISHED` sau `SOLUTION_FOUND` trong cùng thao tác): nhãn `BẮT BUỘC`=1878=`forcedMoves`, `ĐOÁN`=1084=`choicePoints`, `NGÕ CỤT`=1246=`deadEnds`, tổng `LÙI`+`NGÕ CỤT`=4157=`backtracks`, `ĐỔI MÀU`=1246, khung cuối sâu 51=`maxDepth`; mọi bước có khung dưới nông đều đang tô màu (chỉ khung trên cùng có thể treo `mau=0`).
+- **Bố cục mới 2026-12-21:** cửa sổ 1200×800; `BoardView` trong thẻ trái 514×499, bàn cờ vẽ vuông ~459 px (`TY_LE_BAN_CO=0.92`), `TracePanel` 514×166 ngay dưới; `EventVisual` cao 58 px + tiêu đề/hàng nhánh + `BranchStrip` 42 px vừa khung, không cắt chữ; cột giữa có 7 nút (process panel 395 px) + bảng số 209 px vẫn nằm gọn trong chiều cao 673 px; bàn cờ dịch lên so với trước.
+- **Trace/Step (trước khi tách Nửa bước):** chạy quay lui thường hết đề mẫu bằng 8366 lần thực hiện sự kiện (lần cuối tự gọi thêm `FINISHED` sau `SOLUTION_FOUND` trong cùng thao tác): nhãn `BẮT BUỘC`=1878=`forcedMoves`, `ĐOÁN`=1084=`choicePoints`, `NGÕ CỤT`=1246=`deadEnds`, tổng `LÙI`+`NGÕ CỤT`=4157=`backtracks`, `ĐỔI MÀU`=1246, khung cuối sâu 51=`maxDepth`; mọi bước có khung dưới nông đều đang tô màu (chỉ khung trên cùng có thể treo `mau=0`).
 - **Lịch sử:** `lich_su` lưu mốc ban đầu + từng sự kiện, tối đa 1000 mốc (chạy hết quay lui thường giữ đúng 1000 mốc cuối); bấm ‹/› khôi phục đúng bytes bàn cờ, `last_change`, `guess_cells`, câu sự kiện, `StatsPanel` (“Đang xem lại”); `Step`/`Auto` phát lại lịch sử tới mốc mới nhất rồi dừng, không hiện lại hộp thoại kết quả.
 - **Giải tới cuối:** đề mẫu — quay lui thường `SOLVED`, 4208 nút, 4157 lùi, ~104 ms offscreen; quay lui DSATUR 51/0; tham lam thứ tự cố định `STUCK` 5 nút; tham lam DSATUR 51/0; tự mở `stats_window`, thẻ “Chạy nhanh” hiện ms, nút Step/Auto/Giải tới cuối tắt, Reset bật; trên bàn cờ xung đột (`55` + 79 dấu chấm) báo “Đề Sudoku không hợp lệ” và xóa trạng thái.
 - **Đánh dấu trên bàn cờ:** bước `ASSIGN` có `last_change=('assign', …)` → viền xanh lá; bước `UNASSIGN` có `last_change=('unassign', …)` → viền đỏ nét đứt + bóng số khi tắt ứng viên; `guess_cells` chỉ chứa ô của khung đoán đang có màu.
@@ -485,7 +537,11 @@ Trên máy hiện tại (Python 3.13.5, PySide6 6.9.2):
 - **Xác nhận:** `ThongBaoDialog.xac_nhan` có đủ nút Hủy (`dialogButtonSecondary`) và Đồng ý (`dialogButton`), trả `True/False` đúng khi bấm; hủy Reset/NEW GAME/Nhập đề giữ nguyên bàn cờ, hủy khi Auto đang chạy thì timer chạy lại; đồng ý thì thực hiện và xóa trạng thái.
 - **Phím tắt/focus:** mũi tên chọn ô (lần đầu từ (0,0)), 1–9 nhập, Backspace xóa, Esc bỏ chọn hoặc dừng Auto (giữ ô chọn), Space Step, A Auto, P Pause, Ctrl+R Reset (có xác nhận), Ctrl+Z/Y hoàn tác/làm lại; có `setTabOrder` theo thứ tự demo; ảnh pixel nút Step/số 5/Kiểm tra khi focus có viền `#2563eb`; khởi động focus ở bàn cờ.
 - **Hộp thoại hai nút:** đo offscreen 420×149, nút đúng thứ tự Hủy → Đồng ý; hộp thoại một nút cũ vẫn chỉ có nút “Đóng”.
-- Trang UML: dữ liệu hợp lệ (43 lớp, 72 quan hệ, 6 gói); `node --check` không báo lỗi cú pháp cho `common.js`, `diagram.js`, `main.js`.
+- **Nửa bước + Step hai pha (2026-12-21):** bấm `Nửa bước` lần đầu tạo solver + `buoc_cho` (1 mục `HistoryEntry` mới chưa append, lịch sử vẫn 1 mốc ban đầu), `board.board` chưa đổi, `BoardView.preview` là `assign` ô (0,2) màu 1, `khung ứng viên (1,2,4)`, nhãn “Bước 1 · xem trước”, `StatsPanel` “Đang xem trước”, nút Nửa bước và ‹/› tắt; bấm `Step` chốt → `buoc_cho = None`, `preview = None`, lịch sử 2 mốc, ô (0,2) tô 1, `last_change` đúng, nhãn “Bước 1”. Bấm Step khi chưa xem trước chỉ chuẩn bị (lịch sử không tăng), bấm lần nữa mới chốt. Quay lui thường gặp nhánh gỡ màu: preview `unassign` ô (0,7) màu 9, bàn cờ còn số trước khi chốt; chốt xong ô trống + `last_change=('unassign',…)`. DSATUR quay lui 52 vòng Nửa bước→Step: 54 mốc (ban đầu + 51 ASSIGN + LỜI GIẢI + HOÀN TẤT), 1 hộp thoại kết thúc; tham lam thứ tự cố định: trước khi kẹt preview `blocked` gồm 2 ô trống hết ứng viên `(0,8),(2,5)` vẽ nền đỏ + dấu ×; chốt → `STUCK`, hộp thoại cảnh báo.
+- **Auto với bước chờ:** bấm Auto khi đang có `buoc_cho` thì nhịp đầu chốt bước chờ, các nhịp sau chạy bước đầy đủ (DSATUR 52 nhịp → 54 mốc, timer tự dừng); xem lại lịch sử từ mốc 0 rồi Auto phát lại tới mốc cuối rồi dừng, không lặp hộp thoại; Reset/New Game khi đang có bước chờ: Hủy giữ nguyên preview + `buoc_cho`, Đồng ý xóa sạch; Giải tới cuối khi đang có bước chờ hủy bước chờ và chạy `solve()` bình thường.
+- **Sửa focus chấm đen:** tái hiện bằng style `windowsvista` + Tab vào nút Step: trước khi sửa có 288 pixel tối `#100900` bên trong nút (khung chấm của Windows), sau khi thêm `outline: none` vào `QPushButton`/`QLineEdit`/`QComboBox`: 0 pixel tối, viền xanh `#2563eb` vẫn còn; các nút khác trong chuỗi Tab không bị khung chấm.
+- **Thẻ trực quan:** đo `EventVisual` 58 px, tiêu đề 1 dòng elide theo bề rộng, hàng viên màu/lý do không tràn; tooltip vẫn chứa câu đầy đủ + chi tiết; `TracePanel.nhan_tom_tat` dùng rich text màu cho số đoán/bắt buộc.
+- Trang UML: dữ liệu hợp lệ (46 lớp, 77 quan hệ, 6 gói); `node --check` không báo lỗi cú pháp cho `common.js`, `diagram.js`, `main.js`.
 
 Các con số ô cho sẵn/bước ở trên chỉ là kết quả chạy thử với đề ngẫu nhiên, không dùng làm số liệu báo cáo. Số liệu báo cáo phải lấy từ `BenchmarkRunner` / kịch bản đo ở Chương 4.
 
@@ -533,7 +589,9 @@ Cập nhật: 2026-12-21. Từ đợt này trở đi, mọi gợi ý cải thi�
 
 **Minh họa từng bước và vòng lặp thuật toán:**
 
-- ☑ **Thẻ sự kiện + giải thích tự nhiên (`StepExplainer`)** — đã làm 2026-12-21: `TracePanel` + `SolverTrace` dựng badge/câu/chi tiết từ `StepEvent` + bàn cờ trước bước + hiệu số thống kê; phân biệt `ĐOÁN`, `BẮT BUỘC`, `ĐỔI MÀU`, `LÙI`, `NGÕ CỤT`, `LỜI GIẢI`, `HOÀN TẤT`, `BỊ KẸT`, `VÔ NGHIỆM`, `GIỚI HẠN`; không sửa engine.
+- ☑ **Thẻ sự kiện + giải thích tự nhiên (`StepExplainer`)** — đã làm 2026-12-21: `TracePanel` + `SolverTrace` dựng dữ liệu từ `StepEvent` + bàn cờ trước bước + hiệu số thống kê; phân biệt `ĐOÁN`, `BẮT BUỘC`, `ĐỔI MÀU`, `LÙI`, `NGÕ CỤT`, `LỜI GIẢI`, `HOÀN TẤT`, `BỊ KẸT`, `VÔ NGHIỆM`, `GIỚI HẠN`; không sửa engine. **Cập nhật 2026-12-21:** thay các nhãn câu dài bằng `EventVisual` trực quan (ô hành động + viên màu + lý do ngắn, câu đầy đủ vào tooltip) để giảm chữ.
+- ☑ **Nửa bước xem trước + Step hai pha** — đã làm 2026-12-21: thêm nút `Nửa bước`/`BuocCho`, preview trực tiếp trên bàn cờ (`XemTruocO`: ô tím nét đứt + khít ứng viên cho sắp tô, đỏ cho sắp gỡ, dấu × cho ô sắp kẹt), Step chốt bước chờ; Auto chạy bước đầy đủ; xem mục 2.11.
+- ☑ **Bỏ khung chấm focus mặc định của Windows khi Tab** — đã làm 2026-12-21 bằng `outline: none` cho `QPushButton`/`QLineEdit`/`QComboBox`/công tắc, giữ viền focus xanh QSS.
 - ☑ **Đánh dấu ô vừa thay đổi** — đã làm 2026-12-21: viền xanh lá cho `ASSIGN`, viền đỏ nét đứt + bóng số vừa gỡ cho `UNASSIGN`; thêm chấm vàng `#F59E0B` trên ô là khung đoán đang mở.
 - ☑ **Bảng/dải “nhánh hiện tại / các lần đoán đang mở”** — đã làm 2026-12-21 bằng `BranchStrip` dưới bàn cờ: thanh đường đi vàng/xám, chip từng khung đoán đang mở (tọa độ, màu đang thử/chờ thử, màu còn thử), tóm tắt số đoán/bắt buộc, tooltip liệt kê khung; tham lam báo một nhánh không quay lui.
 - ☑ **Nút “Giải tới cuối”** — đã làm 2026-12-21: gọi `solve()` từ đề gốc, điền kết quả cuối, cập nhật thống kê, tự mở cửa sổ thống kê, hiện thời gian ms trong thẻ “Chạy nhanh” và `statusBar`.
@@ -543,6 +601,7 @@ Cập nhật: 2026-12-21. Từ đợt này trở đi, mọi gợi ý cải thi�
 - ☐ **Phân biệt hàng/cột/khối khi chọn ô** bằng ba sắc thái rất nhạt + chú giải màu gọn.
 - ☐ **Lịch sử lượt chạy gần đây trong cửa sổ thống kê** (thuật toán, kiểu phá hòa, trạng thái, nút, lùi, thời gian).
 - ☐ **Bảng mã giả / lưu đồ thuật toán kèm dòng đang chạy (tùy chọn).**
+- ☐ **Hủy bước xem trước / xem được bước kế tiếp mà không cần chốt** — hiện `BuocCho` chỉ có thể chốt (hoặc Reset/Giải tới cuối hủy cả phiên); nếu cần nút “Hủy xem trước” phải thiết kế lại vì `Solver.step()` đã tiến trạng thái nội bộ (có thể tạo lại bộ giải và phát lại lịch sử).
 - ☐ **Làm rõ nhãn thống kê:** `label_moves` hiện là số ô bộ giải đang giữ (`len(solver_cells)`), không phải tổng số lần tô; thêm tooltip giải thích các bộ đếm.
 - ☐ **Hiển thị thời gian cho Step/Auto:** hiện chỉ “Giải tới cuối” có `elapsedNanos`; nếu cần cho Step/Auto phải tự bấm giờ trong GUI (không tính lúc Pause).
 - ☑ **Hiển thị số ứng viên dạng công tắc bật/tắt** trong ô trống — đã làm 2026-12-20 (pill switch SVG + QSS, mặc định tắt).
@@ -560,12 +619,12 @@ Cập nhật: 2026-12-21. Từ đợt này trở đi, mọi gợi ý cải thi�
 
 - ☑ **Bỏ nút Gợi ý và mã liên quan** — đã làm 2026-12-21: xóa `btn_goi_y`, kết nối tín hiệu, `goi_y_sudoku()`, `hint_cells`, hai hằng màu gợi ý, khối QSS `#hint`; cập nhật Walkthrough và UML.
 - ☑ **Thêm `gui/solver_trace.py` và `gui/trace_panel.py`** — đã làm 2026-12-21; tách logic dựng câu giải thích/ngăn xếp khung khỏi widget vẽ; cập nhật UML (`TracePanel`, `BranchStrip`, `SolverTrace`, các dataclass và quan hệ).
-- ☑ **Phím tắt + hoàn tác + xác nhận + focus/Tab** — đã làm 2026-12-21; chi tiết ở mục 2.10.
+- ☑ **Phím tắt + hoàn tác + xác nhận + focus/Tab** — đã làm 2026-12-21; chi tiết ở mục 2.10–2.11 (gồm sửa khung chấm focus).
 - ☐ **Tách `gui/main.py`** thành các nhóm phương thức ngắn hơn — đã tách logic trace sang module riêng nhưng các phương thức điều phối vẫn nằm trong `main.py`.
 - ☑ **Gom CSS lặp** trong `control_panel.py`/`stats_panel.py` về một chỗ — đã làm 2026-12-20 (`gui/theme.qss`, `gui/theme.py`, `gui/assets/switch_*.svg`).
 - ☑ **Gắn dữ liệu `Difficulty` trực tiếp vào `combo_do_kho`** — đã làm 2026-12-21.
 - ☐ **Thêm script kiểm thử GUI headless** cố định trong repo cho các trạng thái nút/khóa/phím tắt/lịch sử/trace (hiện mới chạy bằng lệnh `py -c ...` tạm).
-- ☐ **Chụp ảnh giao diện thật cho Chương 4** (giao diện chính, đang giải kèm dòng sự kiện/nhánh, NGÕ CỤT, Giải tới cuối + thống kê, kiểm tra, tạo đề).
+- ☐ **Chụp ảnh giao diện thật cho Chương 4** (giao diện chính, đang xem trước Nửa bước trên bàn cờ + EventVisual, đang giải, NGÕ CỤT, ô bị chặn khi kẹt, Giải tới cuối + thống kê, kiểm tra, tạo đề).
 - ☐ **Cập nhật Walkthrough và `uml-engine/data/classes_gui.json`** mỗi khi thêm lớp/phương thức mới.
 
 ### 9.5. Quy ước giữ nguyên

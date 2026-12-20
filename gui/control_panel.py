@@ -225,8 +225,20 @@ class ControlPanel(QScrollArea):
         nhan_dieu_khien.setObjectName("section")
         layout_qua_trinh.addWidget(nhan_dieu_khien)
 
+        self.btn_nua_buoc = QPushButton("Nửa bước")
+        self.btn_nua_buoc.setToolTip(
+            "Xem trước ô sẽ chọn, màu sẽ tô/gỡ và lý do (nửa bước). "
+            "Bấm Step để thực hiện."
+        )
         self.btn_step = QPushButton("Step")
+        self.btn_step.setToolTip(
+            "Thực hiện bước đang xem trước. Nếu chưa xem trước, lần bấm "
+            "đầu sẽ chuẩn bị xem trước (chưa tô ngay)."
+        )
         self.btn_auto = QPushButton("Auto")
+        self.btn_auto.setToolTip(
+            "Tự chạy các bước đầy đủ (bỏ qua pha xem trước)."
+        )
         self.btn_pause = QPushButton("Pause")
         self.btn_reset = QPushButton("Reset")
         self.btn_giai_toi_cuoi = QPushButton("Giải tới cuối")
@@ -236,6 +248,7 @@ class ControlPanel(QScrollArea):
         )
         self.btn_kiem_tra = QPushButton("Kiểm tra kết quả")
 
+        self.btn_nua_buoc.setObjectName("halfstep")
         self.btn_step.setObjectName("step")
         self.btn_auto.setObjectName("auto")
         self.btn_pause.setObjectName("pause")
@@ -243,10 +256,12 @@ class ControlPanel(QScrollArea):
         self.btn_giai_toi_cuoi.setObjectName("finish")
         self.btn_kiem_tra.setObjectName("check")
 
+        self.btn_nua_buoc.setEnabled(True)
         self.btn_step.setEnabled(True)
         self.btn_auto.setEnabled(True)
         self.btn_pause.setEnabled(False)
 
+        layout_qua_trinh.addWidget(self.btn_nua_buoc)
         layout_qua_trinh.addWidget(self.btn_step)
         layout_qua_trinh.addWidget(self.btn_auto)
         layout_qua_trinh.addWidget(self.btn_pause)
