@@ -209,9 +209,6 @@ class MainWindow(QMainWindow):
         self.control_panel.btn_kiem_tra.clicked.connect(
             self.kiem_tra_ket_qua
         )
-        self.control_panel.btn_goi_y.clicked.connect(
-            self.goi_y_sudoku
-        )
 
         for so, nut in self.number_pad.nut_so.items():
             nut.clicked.connect(
@@ -396,14 +393,6 @@ class MainWindow(QMainWindow):
             )
             return
 
-        # Khong cho xoa o goi y
-        if (hang, cot) in self.board.hint_cells:
-            self.statusBar().showMessage(
-                "Không thể xóa ô đã được gợi ý!",
-                2500
-            )
-            return
-
         # Kiem tra o co so hay chua
         if self.board.board[hang][cot] == 0:
             self.statusBar().showMessage(
@@ -484,14 +473,6 @@ class MainWindow(QMainWindow):
         if (hang, cot) in self.board.solver_cells:
             self.statusBar().showMessage(
                 "Đây là ô do thuật toán điền!",
-                2500
-            )
-            return
-
-        # Khong cho phep sua o duoc goi y
-        if (hang, cot) in self.board.hint_cells:
-            self.statusBar().showMessage(
-                "Đây là ô đã được gợi ý!",
                 2500
             )
             return
@@ -723,77 +704,6 @@ class MainWindow(QMainWindow):
             "Bàn cờ đủ 81 số và không có hai ô kề nhau nào trùng số."
         )
 
-    def goi_y_sudoku(self):
-        # Dung tu dong va bo bo giai cu de goi y khong bi ghi de
-        self._xoa_trang_thai_giai()
-        self._dat_nhap_de_tay(False)
-
-        bang = self.board.board
-
-        cac_o_loi = self.board.tim_o_trung()
-        if cac_o_loi:
-            ThongBaoDialog.canh_bao(
-                self,
-                "Sudoku không hợp lệ",
-                "Bàn cờ đang có số bị trùng.",
-                f"Có {len(cac_o_loi)} ô trùng số. Hãy sửa lỗi trước khi gợi ý!"
-            )
-            return
-
-        if not any(0 in hang for hang in bang):
-            ThongBaoDialog.thong_bao(
-                self,
-                "Không còn ô trống",
-                "Bàn cờ đã đủ 81 ô.",
-                "Không còn ô trống nào để gợi ý."
-            )
-            return
-
-        try:
-            puzzle = Puzzle.fromString(self._chuoi_de_hien_tai())
-            bo_giai = SolverFactory.create(
-                SolverKind.DSATUR_BACKTRACKING
-            )
-            ket_qua = bo_giai.solve(
-                puzzle,
-                SolveLimits.defaults()
-            )
-
-            if ket_qua.status != SolveStatus.SOLVED:
-                ThongBaoDialog.canh_bao(
-                    self,
-                    "Không có lời giải",
-                    "Chương trình không tìm được lời giải cho bàn cờ hiện tại.",
-                    "Bàn cờ có thể đang xung đột với các số người dùng đã nhập."
-                )
-                return
-
-            loi_giai = ket_qua.firstSolution
-
-            for i in range(9):
-                for j in range(9):
-                    if self.board.board[i][j] == 0:
-                        self.board.board[i][j] = loi_giai[i * 9 + j]
-                        self.board.hint_cells.add((i, j))
-                        self.board.update()
-
-                        ThongBaoDialog.thanh_cong(
-                            self,
-                            "Gợi ý Sudoku",
-                            f"Đã điền ô hàng {i + 1}, cột {j + 1} "
-                            f"bằng số {loi_giai[i * 9 + j]}.",
-                            "Ô gợi ý được tô màu cam nhạt để dễ nhận ra."
-                        )
-                        return
-
-        except Exception as loi:
-            ThongBaoDialog.loi(
-                self,
-                "Lỗi gợi ý",
-                "Không thể thực hiện gợi ý.",
-                str(loi)
-            )
-            
 if __name__ == "__main__":
     dat_app_user_model_id()
     app = QApplication(sys.argv)

@@ -8,7 +8,6 @@ MAU_NGOAI = "#FFFFFF"
 MAU_NEN_O = "#FFFFFF"
 MAU_HANG_COT = "#F1F6FF"
 MAU_NEN_BO_GIAI = "#ECFDF5"
-MAU_NEN_GOI_Y = "#FFF7ED"
 MAU_CUNG_SO = "#FFD43B"
 MAU_O_CHON = "#2563EB"
 MAU_VIEN_O_CHON = "#1E3A8A"
@@ -16,7 +15,6 @@ MAU_LOI = "#DC2626"
 MAU_CHU_CHO_SAN = "#0F172A"
 MAU_CHU_NGUOI_DUNG = "#1D4ED8"
 MAU_CHU_BO_GIAI = "#047857"
-MAU_CHU_GOI_Y = "#C2410C"
 MAU_CHU_CUNG_SO = "#0F172A"
 MAU_CHU_O_CHON = "#FFFFFF"
 MAU_CHU_LOI = "#FFFFFF"
@@ -52,9 +50,6 @@ class BoardView(QWidget):
 
         # Cac o do thuat toan dien
         self.solver_cells = set()
-
-        # Cac o duoc chuong trinh goi y
-        self.hint_cells = set()
 
         # Bat/tat hien thi so ung vien trong cac o trong
         self.hien_ung_vien = False
@@ -171,10 +166,6 @@ class BoardView(QWidget):
                 if (i, j) in self.solver_cells:
                     mau_nen = QColor(MAU_NEN_BO_GIAI)
 
-                # O duoc goi y
-                if (i, j) in self.hint_cells:
-                    mau_nen = QColor(MAU_NEN_GOI_Y)
-
                 # O trong co ung vien trung so voi o dang chon: to nen rat nhe
                 if (
                     gia_tri == 0
@@ -229,9 +220,6 @@ class BoardView(QWidget):
                     do_dam = QFont.Weight.Bold
                 elif (i, j) in self.solver_cells:
                     mau_chu = QColor(MAU_CHU_BO_GIAI)
-                    do_dam = QFont.Weight.DemiBold
-                elif (i, j) in self.hint_cells:
-                    mau_chu = QColor(MAU_CHU_GOI_Y)
                     do_dam = QFont.Weight.DemiBold
                 elif (i, j) in self.user_cells:
                     mau_chu = QColor(MAU_CHU_NGUOI_DUNG)
@@ -432,9 +420,6 @@ class BoardView(QWidget):
         # Khong cho sua o do thuat toan da dien
         if (hang, cot) in self.solver_cells:
             return
-        # Khong cho sua o da duoc goi y
-        if (hang, cot) in self.hint_cells:
-            return
 
         # Nhap so tu 1 den 9
         if Qt.Key.Key_1 <= phim <= Qt.Key.Key_9:
@@ -545,7 +530,6 @@ class BoardView(QWidget):
         self.solver_cells.clear()
         self.selected_cell = None
         self.user_cells.clear()
-        self.hint_cells.clear()
         self.update()
 
     def reset_board(self):
@@ -556,5 +540,4 @@ class BoardView(QWidget):
         self.solver_cells.clear()
         self.selected_cell = None
         self.user_cells.clear()
-        self.hint_cells.clear()
         self.update()

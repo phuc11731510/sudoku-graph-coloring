@@ -230,14 +230,12 @@ class ControlPanel(QScrollArea):
         self.btn_pause = QPushButton("Pause")
         self.btn_reset = QPushButton("Reset")
         self.btn_kiem_tra = QPushButton("Kiểm tra kết quả")
-        self.btn_goi_y = QPushButton("💡 Gợi ý")
 
         self.btn_step.setObjectName("step")
         self.btn_auto.setObjectName("auto")
         self.btn_pause.setObjectName("pause")
         self.btn_reset.setObjectName("reset")
         self.btn_kiem_tra.setObjectName("check")
-        self.btn_goi_y.setObjectName("hint")
 
         self.btn_step.setEnabled(True)
         self.btn_auto.setEnabled(True)
@@ -248,6 +246,5 @@ class ControlPanel(QScrollArea):
         layout_qua_trinh.addWidget(self.btn_pause)
         layout_qua_trinh.addWidget(self.btn_reset)
         layout_qua_trinh.addWidget(self.btn_kiem_tra)
-        layout_qua_trinh.addWidget(self.btn_goi_y)
 
         return process_panel

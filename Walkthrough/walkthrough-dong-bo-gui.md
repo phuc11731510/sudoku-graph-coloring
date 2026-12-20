@@ -1,6 +1,6 @@
 # Walkthrough: Đồng bộ giao diện PySide6 vào dự án
 
-Cập nhật: 2026-12-21 (đổi biểu tượng ứng dụng sang bảng Sudoku 9×9 nền trắng với 4 ô màu; thêm `.ico` đa kích thước và AppUserModelID để taskbar Windows dùng biểu tượng riêng thay vì icon Python; gộp nút Độ khó vào NEW GAME theo độ khó đang chọn; thêm chế độ nhập đề bằng tay từ bàn cờ trống, bấm lại đúng số để xóa). Trạng thái: **đã kéo commit `776ed41` (“Add Sudoku GUI”), đã sửa mục 3.1 trong Google Doc, đã đồng bộ dữ liệu UML, đã sửa nhóm lỗi giao diện 1–7, đã tái cấu trúc giao diện, đã thay hộp thoại thông báo, đổi biểu tượng, gộp chọn độ khó và thêm nhập đề bằng tay; đã chạy thử lại.**
+Cập nhật: 2026-12-21 (đổi biểu tượng ứng dụng sang bảng Sudoku 9×9 nền trắng với 4 ô màu; thêm `.ico` đa kích thước và AppUserModelID để taskbar Windows dùng biểu tượng riêng thay vì icon Python; gộp nút Độ khó vào NEW GAME theo độ khó đang chọn; thêm chế độ nhập đề bằng tay từ bàn cờ trống, bấm lại đúng số để xóa; bỏ nút Gợi ý cùng toàn bộ mã gợi ý để tinh gọn theo hướng minh họa thuật toán). Trạng thái: **đã kéo commit `776ed41` (“Add Sudoku GUI”), đã sửa mục 3.1 trong Google Doc, đã đồng bộ dữ liệu UML, đã sửa nhóm lỗi giao diện 1–7, đã tái cấu trúc giao diện, đã thay hộp thoại thông báo, đổi biểu tượng, gộp chọn độ khó, thêm nhập đề bằng tay và bỏ Gợi ý; đã chạy thử lại.**
 
 Tài liệu này ghi lại đợt chỉnh sửa khi bạn của bạn thêm gói `gui/`, đồng thời là hướng dẫn chạy **chương trình chính** (`gui/main.py`) để dùng cho báo cáo và demo. Bản thiết kế ban đầu vẫn nằm ở `Walkthrough/walkthrough-gui.md`; khi hai tài liệu khác nhau thì bản thực tế trong `gui/` và tài liệu này đúng hơn.
 
@@ -72,12 +72,11 @@ Bố cục mới: thanh tiêu đề trên cùng (tên chương trình, dòng ph�
 | Ô cho sẵn | Nền trắng, chữ đậm `#0F172A`; không cho nhập đè |
 | Ô người dùng nhập | Chữ xanh `#1D4ED8` để phân biệt với số cho sẵn |
 | Ô của bộ giải | Nền xanh rất nhạt `#ECFDF5`, chữ xanh `#047857`; không cho người dùng sửa |
-| Ô gợi ý | Nền cam rất nhạt `#FFF7ED`, chữ nâu cam `#C2410C`; không cho người dùng sửa |
 | Ô trùng số | Nền đỏ `#DC2626`, chữ trắng đậm ở mọi ô có số trùng trong hàng, cột hoặc khối 3×3 |
 | Ứng viên (công tắc) | Công tắc “Hiện số ứng viên” dạng pill switch (SVG + QSS) trong `ControlPanel`, **mặc định tắt**; khi bật, mỗi ô trống hiển thị các chữ số nhỏ 1–9 còn hợp lệ, xếp vào 9 vị trí lưới 3×3; tự tính lại mỗi lần vẽ nên cập nhật ngay sau mọi thao tác |
 | Nhập đề | Ô nhập có chuỗi: kiểm tra 81 ký tự (`0`–`9`, dấu `.`) rồi nạp đề; sai định dạng báo lỗi. Ô nhập trống: tạo bàn cờ 81 ô trống để **nhập đề bằng tay**; bấm Step/Auto để chốt đề và giải |
 | New Game | Đọc `data/puzzle_bank.txt` (nếu chưa có), tạo `PuzzleGenerator`, lấy độ khó đang chọn trong ô ĐỘ KHÓ (`Difficulty` gắn trực tiếp vào item data) rồi sinh đề mới đúng mức độ; reset trạng thái giải và báo ngắn trên statusBar |
-| Nhập đề bằng tay | Ở chế độ này (cờ `nhap_de_tay` / `BoardView.che_do_nhap_de`), chọn ô rồi nhập số bằng `NumberPad` hoặc bàn phím; số được ghi vào cả `board` và `given_board`, hiển thị như ô cho sẵn. **Nhập lại đúng số đó lần nữa sẽ xóa số**; Backspace/Delete hoặc nút “Xóa số” cũng xóa. Bắt đầu Step/Auto/Gợi ý hoặc nạp đề khác sẽ tắt chế độ nhập tay |
+| Nhập đề bằng tay | Ở chế độ này (cờ `nhap_de_tay` / `BoardView.che_do_nhap_de`), chọn ô rồi nhập số bằng `NumberPad` hoặc bàn phím; số được ghi vào cả `board` và `given_board`, hiển thị như ô cho sẵn. **Nhập lại đúng số đó lần nữa sẽ xóa số**; Backspace/Delete hoặc nút “Xóa số” cũng xóa. Bắt đầu Step/Auto hoặc nạp đề khác sẽ tắt chế độ nhập tay |
 | Chọn thuật toán | Ô chọn được nạp từ `SolverFactory.allKinds()`: 4 thuật toán |
 | Kiểu phá hòa (DSATUR) | Khung “KIỂU PHÁ HÒA” tự hiện khi chọn thuật toán có DSATUR (Quay lui DSATUR hoặc Tham lam DSATUR) và tự ẩn với hai thuật toán còn lại; hai lựa chọn: “Chỉ số nhỏ nhất” (`TieBreak.LOWEST_INDEX`) và “Nhiều ô kề chưa tô nhất” (`TieBreak.MOST_UNCOLORED_NEIGHBORS`) |
 | Step | Mỗi lần bấm gọi `begin()` ở lần đầu rồi `step()` một lần; cập nhật bàn cờ và thống kê |
@@ -85,7 +84,6 @@ Bố cục mới: thanh tiêu đề trên cùng (tên chương trình, dòng ph�
 | Pause | Dừng timer, giữ nguyên trạng thái giải hiện tại |
 | Reset | Dừng timer, xóa bộ giải, đưa bàn cờ về đề ban đầu, xóa thống kê và mở khóa nút/ô chọn |
 | Kiểm tra kết quả | Báo nếu còn ô trống, nếu có số trùng hàng/cột/khối, hoặc chúc mừng nếu bàn cờ đủ 81 ô hợp lệ |
-| Gợi ý | Dừng Auto, xóa trạng thái giải cũ; kiểm tra trùng và còn ô trống trước; giải bàn cờ hiện tại bằng quay lui DSATUR (`SolverKind.DSATUR_BACKTRACKING`) rồi điền ô trống đầu tiên và tô vàng ô đó. Nếu bàn cờ đủ 81 ô thì báo không còn ô trống mà không gọi `solve()` |
 | Chọn độ khó | Chọn Dễ / Trung bình / Khó / Chuyên gia trong `combo_do_kho`; dòng nhắc “Chọn độ khó rồi bấm NEW GAME để tạo đề mới.” và nút NEW GAME nằm ngay dưới |
 | Bảng thống kê | Nút ☰ mở/đóng một cửa sổ nhỏ riêng (`QDialog` không chặn) chứa `StatsPanel`; lần đầu căn giữa cửa sổ chính; không chiếm chỗ hay làm co cột điều khiển bên phải; hiển thị trạng thái, số nút, số lần lùi, số ô đã tô, số lần chọn, số bước bắt buộc, số ngõ cụt, độ sâu tối đa |
 
@@ -113,13 +111,6 @@ Người dùng bấm Step lần đầu (hoặc Auto)
   → _cap_nhat_nut_dieu_khien(): khóa ô chọn thuật toán/kiểu phá hòa và khóa nhập bàn cờ khi đang giải
   → nếu solver.isFinished(): hiển thị trạng thái theo SolveStatus, dừng timer, khóa Step/Auto
 
-Người dùng bấm Gợi ý
-  → goi_y_sudoku()
-  → _xoa_trang_thai_giai() (dừng Auto, bỏ bộ giải cũ)
-  → kiểm tra ô trùng; nếu đủ 81 ô thì báo và dừng
-  → tạo bộ giải DSATUR riêng, gọi solve(puzzle, SolveLimits.defaults())
-  → nếu SolveStatus.SOLVED: điền ô trống đầu tiên vào BoardView, đánh dấu hint_cells
-
 Người dùng chọn độ khó rồi bấm NEW GAME
   → nap_de_mau()
   → PuzzleBank.fromFile("data/puzzle_bank.txt") (đọc một lần rồi giữ lại)
@@ -132,7 +123,7 @@ Người dùng bấm Nhập đề Sudoku khi ô nhập trống
   → board.set_puzzle("." * 81), _xoa_trang_thai_giai(), _dat_nhap_de_tay(True)
   → người dùng chọn ô và nhập số (NumberPad / bàn phím):
      ghi vào board + given_board, bấm lại đúng số đó thì xóa
-  → bấm Step/Auto/Gợi ý: _dat_nhap_de_tay(False) rồi bắt đầu bộ giải
+  → bấm Step/Auto: _dat_nhap_de_tay(False) rồi bắt đầu bộ giải
 
 Người dùng bấm Reset
   → reset_tat_ca()
@@ -149,11 +140,11 @@ Người dùng bấm Reset
 | Trước đây bấm nút Độ khó trước rồi bấm NEW GAME báo “Lỗi nạp đề: Cannot choose from an empty sequence” | Đã sửa bằng cách nạp danh sách đề khi rỗng; sau đó nút Độ khó được lược bỏ và NEW GAME sinh đề trực tiếp theo độ khó đang chọn (xem mục 2.8) |
 | NEW GAME / Nhập đề không xóa bộ giải, timer, thống kê cũ | Thêm `_xoa_trang_thai_giai()`: dừng timer, `solver = None`, xóa bảng thống kê, cập nhật nút; gọi sau khi đổi đề và trong Reset, NEW GAME |
 | Auto với đề không hợp lệ lặp hộp thoại mãi | `buoc_tiep_theo()` gọi `_xoa_trang_thai_giai()` khi đề không hợp lệ; `chay_tu_dong()` gọi `tam_dung()` khi `solver is None` hoặc đã kết thúc; mọi lỗi đều dừng timer |
-| Gợi ý khi đang Auto làm nút Auto/Pause kẹt trạng thái | `goi_y_sudoku()` gọi `_xoa_trang_thai_giai()` đầu vào nên dừng timer và đưa nút về trạng thái đúng; gợi ý cũng không bị bước giải cũ ghi đè |
+| Gợi ý khi đang Auto làm nút Auto/Pause kẹt trạng thái | Từng xử lý trước đây; nút Gợi ý và toàn bộ mã gợi ý đã bị bỏ ngày 2026-12-21 (xem mục 2.9) |
 | Kết thúc giải luôn ghi “Đã hoàn tất” | Thêm `_mo_ta_ket_qua(status)`: hiển thị đúng Đã giải xong / Vô nghiệm / Bị kẹt / Chạm giới hạn / Đề không hợp lệ trên bảng thống kê và hộp thoại; khóa Step/Auto khi xong |
 | Đổi thuật toán giữa chừng không có tác dụng | `_cap_nhat_nut_dieu_khien()` khóa `combo_thuat_toan` và `combo_pha_hoa` khi bộ giải hoặc Auto đang chạy; mở khóa khi Reset/nạp đề/đổi đề hoặc khi giải xong |
 | Sửa ô của người dùng giữa chừng bị bước `step()` ghi đè | Thêm `BoardView.khoa_nhap`; `MainWindow` bật khóa khi giải/Auto; `nhap_so_tu_ban_phim()`, `xoa_so_dang_chon()` báo trạng thái và chặn; `BoardView.keyPressEvent()` bỏ qua phím khi khóa |
-| Bàn cờ đủ 81 ô vẫn gọi `solve()` khi bấm Gợi ý | Kiểm tra trùng và kiểm tra còn ô trống trước; đủ 81 ô thì báo “Bàn cờ đã đủ 81 ô, không còn ô trống để gợi ý!” ngay |
+| Bàn cờ đủ 81 ô vẫn gọi `solve()` khi bấm Gợi ý | Nút Gợi ý đã bị bỏ ngày 2026-12-21 (xem mục 2.9) |
 | Chuỗi tiếng Việt trong hộp thoại thiếu dấu | Sửa toàn bộ thông báo/hộp thoại và hai thông báo kiểm tra đề trong `BoardView`; giữ nguyên các nhãn tiếng Anh (NEW GAME, Step, Auto, Pause, Reset, tiêu đề cửa sổ) theo yêu cầu |
 
 Các nút và ô chọn được cập nhật tập trung bởi `_cap_nhat_nut_dieu_khien()`:
@@ -183,12 +174,11 @@ Các nút và ô chọn được cập nhật tập trung bởi `_cap_nhat_nut_d
 | Trống / cho sẵn | `#FFFFFF` | cho sẵn `#0F172A` đậm | Không còn 9 màu pastel theo chữ số |
 | Người dùng nhập | `#FFFFFF` | `#1D4ED8` semi-bold | Phân biệt với số cho sẵn |
 | Bộ giải điền | `#ECFDF5` | `#047857` semi-bold | Ưu tiên khi không trùng nhóm tô sáng |
-| Gợi ý | `#FFF7ED` | `#C2410C` semi-bold | |
 | Hàng/cột/khối đang chọn | `#F1F6FF` | giữ màu chữ | Nền xanh rất nhạt |
-| **Cùng số với ô đang chọn (ô đã điền)** | **`#FFD43B`** | **`#0F172A` đậm** | Ghi đè nền bộ giải/gợi ý để thấy rõ |
+| **Cùng số với ô đang chọn (ô đã điền)** | **`#FFD43B`** | **`#0F172A` đậm** | Ghi đè nền bộ giải để thấy rõ |
 | Ô trống có số đang chọn là ứng viên | `#FFF9E8` | — | Tô nền rất nhẹ, kể cả khi công tắc ứng viên tắt |
 | Chữ số ứng viên trùng số đang chọn (khi bật ứng viên) | nền viên thuốc `#FFE8A3` | `#92400E` đậm | Làm nổi nhẹ chữ ứng viên trùng số |
-| **Ô đang chọn** | **`#2563EB`** | **`#FFFFFF` đậm** | Viền `#1E3A8A` vẽ sau lưới, luôn hiện kể cả ô bộ giải/gợi ý; bấm lại để bỏ chọn |
+| **Ô đang chọn** | **`#2563EB`** | **`#FFFFFF` đậm** | Viền `#1E3A8A` vẽ sau lưới, luôn hiện kể cả ô bộ giải; bấm lại để bỏ chọn |
 | Trùng số | `#DC2626` | `#FFFFFF` đậm | Ưu tiên cuối cùng |
 | Ứng viên (khi bật) | theo nền ô | `#64748B` / `#DBEAFE` | Cỡ nhỏ |
 
@@ -205,7 +195,7 @@ Các màu, kích thước và bo góc của widget được gom về `gui/theme.
   - Cửa sổ mặc định 1200×800, nền `#EEF2F8`; thanh tiêu đề có tên “Sudoku - Graph Coloring”, phụ đề “Tô màu đồ thị · Quan sát từng bước và so sánh thuật toán” và nút ☰.
   - Ba cột: thẻ bàn cờ bên trái (`boardCard`), cột giữa 300 px gồm thẻ `processPanel` và `numberPad`, cột phải 300 px chỉ gồm thẻ `panelCard` chứa `ControlPanel` (bảng thống kê không nằm trong cột này).
   - Bảng thống kê nằm trong `stats_window = QDialog` nhỏ, không chặn, có tiêu đề “Thống kê thuật toán”; nút ☰ mở/đóng cửa sổ, lần đầu căn giữa cửa sổ chính; đóng bằng nút X của cửa sổ cũng được.
-  - **Hộp thoại thông báo mới:** thêm `gui/dialogs.py` với `ThongBaoDialog(QDialog)`, có badge tròn 46×46 phân loại `info` (i, xanh dương `#2563EB`), `success` (✓, xanh lá `#059669`), `warning` (!, cam `#D97706`), `error` (×, đỏ `#DC2626`); tiêu đề đậm, nội dung, dòng chi tiết tùy chọn và nút “Đóng”. Toàn bộ `QMessageBox` trong `gui/main.py` đã được thay bằng `ThongBaoDialog.thong_bao/thanh_cong/canh_bao/loi`, kèm nội dung chi tiết (số ô trống, số ô trùng, số nút/số lần lùi, giá trị gợi ý…).
+  - **Hộp thoại thông báo mới:** thêm `gui/dialogs.py` với `ThongBaoDialog(QDialog)`, có badge tròn 46×46 phân loại `info` (i, xanh dương `#2563EB`), `success` (✓, xanh lá `#059669`), `warning` (!, cam `#D97706`), `error` (×, đỏ `#DC2626`); tiêu đề đậm, nội dung, dòng chi tiết tùy chọn và nút “Đóng”. Toàn bộ `QMessageBox` trong `gui/main.py` đã được thay bằng `ThongBaoDialog.thong_bao/thanh_cong/canh_bao/loi`, kèm nội dung chi tiết (số ô trống, số ô trùng, số nút/số lần lùi…).
   - **Biểu tượng ứng dụng:** `gui/assets/app_icon.svg` vẽ bảng Sudoku 9×9 nền trắng đặt trên nền xanh gradient bo tròn; bên trong có lưới mảnh 9×9, lưới khối 3×3 đậm hơn và 4 ô tô màu vàng `#FFD43B`, ngọc `#34D399`, lam `#60A5FA`, hồng `#FB7185` (mỗi ô ở hàng/cột/khối khác nhau). Sinh thêm `gui/assets/app_icon.ico` đa kích thước (16, 24, 32, 48, 64, 128, 256 px) để Windows dùng làm biểu tượng cửa sổ/taskbar; `gui/theme.py` có `nap_icon()` (cache) ưu tiên file `.ico`, dùng cho QApplication, MainWindow, cửa sổ thống kê, hộp thoại và biểu tượng 44×44 cạnh tiêu đề trên thanh đầu.
   - **Sửa biểu tượng taskbar Windows:** thêm `dat_app_user_model_id()` trong `gui/main.py` gọi `SetCurrentProcessExplicitAppUserModelID("Sudoku.GraphColoring.Desktop.1")` trước khi tạo `QApplication`/cửa sổ (và gọi lại ở đầu `MainWindow.__init__`), đồng thời đặt `app.setApplicationName` + `app.setWindowIcon(nap_icon())` trước khi tạo cửa sổ. Nhờ vậy Windows tách nhóm ứng dụng khỏi `python.exe` và dùng biểu tượng `.ico` thay cho icon Python mặc định trên taskbar.
   - Các thẻ nền trắng, viền `#E2E8F0`, bo góc 16 px; thanh trạng thái nền trắng có viền trên.
@@ -229,9 +219,19 @@ Các màu, kích thước và bo góc của widget được gom về `gui/theme.
   - **Nhập lại đúng số đang có ở ô đó sẽ xóa số** (toggle) ở cả bàn phím vật lý lẫn bảng số trên giao diện.
   - Nút “Xóa số”/`xoa_so_dang_chon()` và Backspace/Delete cũng xóa số trong `given_board` của chế độ nhập tay.
   - Chọn ô và nhập số hoạt động bình thường kể cả khi ô đã có số (sửa trực tiếp đề nhập tay).
-- Khi bấm **Step / Auto / Gợi ý** (hoặc nạp đề mới/Nhập đề chuỗi/NEW GAME): gọi `_dat_nhap_de_tay(False)` để thoát chế độ nhập tay rồi giải bình thường; các số vừa nhập nằm trong `given_board` nên vẫn giữ màu số cho sẵn, không bị sửa khi giải và được **Reset khôi phục đúng đề vừa nhập**.
+- Khi bấm **Step / Auto** (hoặc nạp đề mới/Nhập đề chuỗi/NEW GAME): gọi `_dat_nhap_de_tay(False)` để thoát chế độ nhập tay rồi giải bình thường; các số vừa nhập nằm trong `given_board` nên vẫn giữ màu số cho sẵn, không bị sửa khi giải và được **Reset khôi phục đúng đề vừa nhập**.
 - Sau khi giải bắt đầu/kết thúc, `nhap_de_tay` đã tắt nên cơ chế khóa nhập/xóa như trước vẫn áp dụng.
 - Ô nhập đổi placeholder thành “Dán 81 ký tự hoặc để trống để nhập tay...”; nút “Nhập đề Sudoku” có tooltip giải thích hai cách.
+
+### 2.9. Bỏ nút Gợi ý để tinh gọn theo hướng minh họa thuật toán (2026-12-21)
+
+Định hướng: đây là công cụ trực quan hóa thuật toán chứ không phải ứng dụng chơi Sudoku thương mại, nên tính năng Gợi ý bị lược bỏ:
+
+- `gui/control_panel.py`: bỏ `btn_goi_y` khỏi thẻ QUÁ TRÌNH GIẢI; các nút còn lại là Step, Auto, Pause, Reset, Kiểm tra kết quả.
+- `gui/main.py`: bỏ kết nối `btn_goi_y.clicked`, bỏ phương thức `goi_y_sudoku()` và các nhánh kiểm tra `hint_cells` trong `xoa_so_dang_chon()`, `nhap_so_tu_ban_phim()`.
+- `gui/board_view.py`: bỏ `hint_cells`, hai hằng màu `MAU_NEN_GOI_Y`/`MAU_CHU_GOI_Y`, nhánh vẽ ô gợi ý và kiểm tra khóa ô gợi ý.
+- `gui/theme.qss`: bỏ khối `QPushButton#hint`.
+- Hệ quả: không còn nút Gợi ý, màu cam nhạt hay trạng thái ô gợi ý; muốn nhập đề thì dùng nhập tay/New Game, muốn quan sát thuật toán thì dùng Step/Auto/Pause/Reset.
 
 ## 3. Khác biệt so với bản thiết kế cũ (`walkthrough-gui.md`)
 
@@ -249,12 +249,12 @@ Bản thiết kế ngày 2026-12-06 được viết trước khi có mã. Bản 
 | So sánh nhiều bộ giải trong giao diện | Có (dùng `BenchmarkRunner`, `QThread`) | **Chưa có** |
 | Nút “Giải ngay” | Có | **Chưa có** (chỉ có Step, Auto, Pause, Reset) |
 | Kiểm tra lời giải | Dùng `SolutionVerifier` | Kiểm tra trực tiếp trên bàn cờ (`BoardView.tim_o_trung`) và điều kiện đủ 81 ô; chưa gọi `SolutionVerifier` |
-| Gợi ý | Điền ô theo bộ chọn đỉnh | Giải bằng DSATUR rồi điền ô trống đầu tiên |
+| Gợi ý | Điền ô theo bộ chọn đỉnh | **Đã bỏ** nút Gợi ý cùng `goi_y_sudoku`, `hint_cells` (2026-12-21) để tinh gọn theo hướng minh họa thuật toán |
 | Tạo đề theo độ khó | Có trong thiết kế | Đã gộp vào NEW GAME: chọn độ khó rồi NEW GAME dùng `PuzzleGenerator` + `Difficulty` |
 | Nhập đề bằng tay | Chưa có | Có: ô nhập trống rồi bấm Nhập đề sẽ ra bàn cờ trống; nhập số trực tiếp, bấm lại đúng số để xóa; bắt đầu giải thì chốt làm đề |
 | Chơi tay | Có trong thiết kế | Đã có: chọn ô, nhập/xóa số, tô đỏ ô trùng, kiểm tra kết quả |
 
-Vì vậy khi viết Chương 4 cần mô tả đúng bản thực tế: giao diện hiện có bàn cờ, nhập đề/New Game, bốn thuật toán, chọn kiểu phá hòa cho DSATUR, Step/Auto/Pause/Reset, thống kê, gợi ý, kiểm tra và sinh đề theo độ khó; **không** được ghi là đã có dòng lý do từng bước, bản đồ độ bão hòa, so sánh nhiều bộ giải hay `QThread` nếu chưa cài đặt.
+Vì vậy khi viết Chương 4 cần mô tả đúng bản thực tế: giao diện hiện có bàn cờ, nhập đề/New Game, bốn thuật toán, chọn kiểu phá hòa cho DSATUR, Step/Auto/Pause/Reset, thống kê, kiểm tra và sinh đề theo độ khó (không còn Gợi ý); **không** được ghi là đã có dòng lý do từng bước, bản đồ độ bão hòa, so sánh nhiều bộ giải hay `QThread` nếu chưa cài đặt.
 
 ## 4. Đã sửa gì trong báo cáo
 
@@ -276,7 +276,7 @@ Các đoạn vẫn giữ định dạng: `NORMAL_TEXT`, căn đều, 14 pt, giã
 | Tệp | Thay đổi |
 |---|---|
 | `data/meta.json` | Thêm gói `gui` (màu `#ec4899`, tên “Giao diện đồ họa”); thêm chặng đọc 6 “Giao diện đồ họa”; cập nhật mô tả chặng 5; đổi tiêu đề thành “Thiết kế UML của dự án Sudoku (tô màu đồ thị)”; ngày cập nhật 2026-12-17 |
-| `data/classes_gui.json` | Tạo mới 6 lớp: `MainWindow`, `BoardView`, `ControlPanel`, `NumberPad`, `StatsPanel`, `ThongBaoDialog`; bước đọc 30–35; bổ sung `ControlPanel.khung_pha_hoa`, `ControlPanel.combo_pha_hoa`, `MainWindow.cap_nhat_tuy_chon_pha_hoa`; ngày 2026-12-20 bổ sung `BoardView.khoa_nhap`, `BoardView.hien_ung_vien`, `BoardView._tinh_ung_vien`, `ControlPanel.chk_ung_vien`, `MainWindow.cap_nhat_hien_ung_vien`, `ThongBaoDialog`, `stats_window`; ngày 2026-12-21 bổ sung `BoardView.che_do_nhap_de`, `MainWindow.nhap_de_tay`, `MainWindow._dat_nhap_de_tay`, bỏ `cac_de_mau`/`tao_de_theo_do_kho`/`btn_tao_de`, cập nhật mô tả các phương thức và ghi chú về nhập đề tay, độ khó, biểu tượng |
+| `data/classes_gui.json` | Tạo mới 6 lớp: `MainWindow`, `BoardView`, `ControlPanel`, `NumberPad`, `StatsPanel`, `ThongBaoDialog`; bước đọc 30–35; bổ sung `ControlPanel.khung_pha_hoa`, `ControlPanel.combo_pha_hoa`, `MainWindow.cap_nhat_tuy_chon_pha_hoa`; ngày 2026-12-20 bổ sung `BoardView.khoa_nhap`, `BoardView.hien_ung_vien`, `BoardView._tinh_ung_vien`, `ControlPanel.chk_ung_vien`, `MainWindow.cap_nhat_hien_ung_vien`, `ThongBaoDialog`, `stats_window`; ngày 2026-12-21 bổ sung `BoardView.che_do_nhap_de`, `MainWindow.nhap_de_tay`, `MainWindow._dat_nhap_de_tay`, bỏ `cac_de_mau`/`tao_de_theo_do_kho`/`btn_tao_de`, cập nhật mô tả các phương thức và ghi chú về nhập đề tay, độ khó, biểu tượng; bỏ `BoardView.hint_cells`, `ControlPanel.btn_goi_y`, `MainWindow.goi_y_sudoku` và cập nhật mô tả/màu sắc khi bỏ nút Gợi ý |
 | `data/classes_support.json` | Bổ sung 3 lớp còn thiếu trong mã: `Difficulty` (enum), `PuzzleBank`, `PuzzleGenerator`; bước đọc 27–29 |
 | `data/relations.json` | Thêm 18 quan hệ: 4 composition từ `MainWindow` tới 4 widget, các phụ thuộc của `MainWindow` vào `SolverFactory`/`Solver`/`PuzzleBank`/`PuzzleGenerator`/`Puzzle`/`SolveLimits`/`SolveStatus`, composition `PuzzleBank`–`Puzzle`, 3 phụ thuộc của `PuzzleGenerator`, phụ thuộc `ControlPanel`–`TieBreak`, `ControlPanel`–`Difficulty` và `MainWindow`–`ThongBaoDialog` |
 | `common.js` | Thêm `classes_gui` vào danh sách `FILES` và gộp vào `D.classes` |
@@ -334,10 +334,9 @@ Cửa sổ mở ra có tiêu đề **“Sudoku - Graph Coloring”**, kích thư
    Khi chọn “Quay lui DSATUR” hoặc “Tham lam DSATUR”, ô “KIỂU PHÁ HÒA” tự hiện ngay dưới ô “THUẬT TOÁN”; với hai thuật toán còn lại ô này tự ẩn. Có thể chọn “Chỉ số nhỏ nhất” hoặc “Nhiều ô kề chưa tô nhất” trước khi bấm Step/Auto.
 4. **Chạy từng bước:** bấm **Step** vài lần; các ô bộ giải điền chuyển nền xanh nhạt, số chữ xanh. Bấm **☰** để xem bảng thống kê thay đổi sau mỗi bước.
 5. **Tự chạy / tạm dừng:** bấm **Auto** để chạy tự động (300 ms/bước); bấm **Pause** để dừng giữa chừng; bấm **Step** để đi tiếp sau khi dừng, hoặc **Reset** để làm lại từ đề ban đầu.
-6. **Gợi ý:** bấm **Gợi ý** để chương trình giải bàn cờ hiện tại bằng quay lui DSATUR và điền ô trống đầu tiên (ô được tô vàng).
-7. **Kiểm tra kết quả:** khi bàn cờ còn ô trống sẽ báo chưa hoàn thành; khi đủ 81 ô mà có số trùng sẽ báo vị trí trùng (ô đỏ); nếu hợp lệ sẽ hiện hộp thoại chúc mừng.
-8. **Chơi tay:** chọn một ô trống, bấm số trên bảng phím hoặc gõ phím 1–9; bấm “Xóa số” hoặc Backspace để xóa. Thử nhập số sai để thấy ô trùng chuyển đỏ.
-9. **Sinh đề theo độ khó:** chọn “Dễ / Trung bình / Khó / Chuyên gia” ở ô “ĐỘ KHÓ” rồi bấm **NEW GAME**; chương trình sinh đề mới từ ngân hàng theo đúng mức độ, đặt lại bộ giải và báo trên thanh trạng thái.
+6. **Kiểm tra kết quả:** khi bàn cờ còn ô trống sẽ báo chưa hoàn thành; khi đủ 81 ô mà có số trùng sẽ báo vị trí trùng (ô đỏ); nếu hợp lệ sẽ hiện hộp thoại chúc mừng.
+7. **Chơi tay:** chọn một ô trống, bấm số trên bảng phím hoặc gõ phím 1–9; bấm “Xóa số” hoặc Backspace để xóa. Thử nhập số sai để thấy ô trùng chuyển đỏ.
+8. **Sinh đề theo độ khó:** chọn “Dễ / Trung bình / Khó / Chuyên gia” ở ô “ĐỘ KHÓ” rồi bấm **NEW GAME**; chương trình sinh đề mới từ ngân hàng theo đúng mức độ, đặt lại bộ giải và báo trên thanh trạng thái.
 
 ### 6.4. Lỗi thường gặp
 
@@ -348,9 +347,9 @@ Cửa sổ mở ra có tiêu đề **“Sudoku - Graph Coloring”**, kích thư
 | Bấm NEW GAME báo “Lỗi tạo đề” | Thiếu hoặc sai `data/puzzle_bank.txt`, hoặc tệp không đúng định dạng `layer đề` |
 | Không thấy bảng thống kê | Bảng thống kê nằm trong cửa sổ nhỏ riêng, mở bằng nút **☰**; bấm lại hoặc nút X để đóng |
 | Muốn nhập đề nhưng không biết chuỗi 81 ký tự | Để trống ô nhập đề rồi bấm “Nhập đề Sudoku” để nhận bàn cờ trống và nhập số trực tiếp; bấm lại đúng số để xóa |
-| Bàn cờ không nhận phím số | Phải bấm chọn một ô trên bàn cờ trước; ở chế độ nhập đề tay mọi ô đều sửa được; khi đang giải, ô cho sẵn/ô bộ giải/ô gợi ý bị khóa; bấm **Reset** nếu muốn sửa |
+| Bàn cờ không nhận phím số | Phải bấm chọn một ô trên bàn cờ trước; ở chế độ nhập đề tay mọi ô đều sửa được; khi đang giải, ô cho sẵn/ô bộ giải bị khóa; bấm **Reset** nếu muốn sửa |
 | Nút **Step**/**Auto** bị mờ | Đang Auto (bấm **Pause** để dừng) hoặc bộ giải đã kết thúc (bấm **Reset** để làm lại) |
-| Bấm **Auto** hoặc **Gợi ý** khi đang giải | **Gợi ý** sẽ dừng Auto và bỏ bộ giải cũ rồi điền một ô; muốn sửa bàn cờ thủ công thì bấm **Reset** trước |
+| Đang Auto mà muốn sửa bàn cờ | Bấm **Pause** hoặc **Reset** trước; Auto đang chạy khóa nhập bàn cờ |
 
 ### 6.5. Kiểm tra nhanh không cần hiện cửa sổ
 
@@ -374,8 +373,7 @@ Trên máy hiện tại (Python 3.13.5, PySide6 6.9.2):
 - Kiểm tra nhập đề bằng tay: ô nhập trống → bấm Nhập đề → bàn cờ 81 số 0, `nhap_de_tay = True`, `BoardView.che_do_nhap_de = True`; nhập 5 bằng bảng số vào ô (0,0) ghi cả `board` và `given_board`; bấm lại 5 xóa về 0; gõ phím 3 rồi gõ lại 3 cũng xóa về 0; nhập vài số rồi bấm Step: chế độ nhập tay tắt, bộ giải tạo bình thường, các số đã nhập giữ làm đề; Reset khôi phục đúng đề vừa nhập; nhập lại chuỗi 81 ký tự tắt chế độ nhập tay.
 - Kiểm tra khóa khi giải: sau một bước Step, ô chọn thuật toán/kiểu phá hòa bị khóa, nhập số bị chặn với thông báo “Đang giải, không thể sửa bàn cờ. Hãy bấm Reset nếu muốn sửa.”
 - Kiểm tra Auto với đề xung đột (`55` + 79 dấu chấm): timer tự dừng sau lần báo “Lỗi Sudoku”, `solver = None`, các nút và ô chọn mở khóa trở lại.
-- Kiểm tra **Gợi ý** khi đang Auto: timer dừng, Auto bật lại, Pause tắt, bộ giải cũ bị xóa, một ô gợi ý được tô vàng.
-- Kiểm tra **Gợi ý** trên bàn cờ đã đủ 81 ô: báo “Bàn cờ đã đủ 81 ô, không còn ô trống để gợi ý!”, không gọi bộ giải.
+- Kiểm tra **bỏ Gợi ý**: `ControlPanel` không còn `btn_goi_y`; `BoardView` không còn `hint_cells`; `MainWindow` không còn `goi_y_sudoku`; `theme.qss` không còn `#hint`; thẻ QUÁ TRÌNH GIẢI còn 5 nút Step/Auto/Pause/Reset/Kiểm tra kết quả.
 - Chạy hết bằng DSATUR: bảng thống kê ghi “Trạng thái: Đã giải xong”; hộp thoại “Thuật toán đã kết thúc. Đã tìm thấy lời giải.”; Step/Auto tắt, Pause tắt.
 - Chạy hết bằng Tham lam thứ tự cố định: bảng thống kê ghi “Trạng thái: Bị kẹt”; hộp thoại “Thuật toán đã kết thúc. Bộ giải bị kẹt vì có ô không còn màu hợp lệ.”
 - Kiểm tra ẩn/hiện và truyền kiểu phá hòa (offscreen): `PLAIN_BACKTRACKING` và `GREEDY_FIXED_ORDER` ẩn khung; `DSATUR_BACKTRACKING` và `GREEDY_DSATUR` hiện khung; chọn “Nhiều ô kề chưa tô nhất” rồi Step cho `selector.tieBreak is TieBreak.MOST_UNCOLORED_NEIGHBORS` ở cả hai bộ giải DSATUR; Quay lui thường vẫn dùng `FirstUncoloredSelector`.
@@ -386,8 +384,8 @@ Trên máy hiện tại (Python 3.13.5, PySide6 6.9.2):
 - Bấm lại đúng ô đang chọn (mô phỏng chuột trái 2 lần) → `selected_cell = None`; màu ô chọn, ô cùng số và ô ứng viên trở về `#FFFFFF`; nhấn `Esc` cũng bỏ chọn.
 - Bố cục sau tái cấu trúc: cửa sổ 1200×800; viewport bảng điều khiển 298 px và nội dung 298 px (trước khi sửa là 380 px gây tràn ngang); không còn widget con nào vượt quá chiều rộng nội dung.
 - Cửa sổ thống kê: mặc định ẩn; bấm ☰ mở `stats_window` dạng `QDialog` không chặn (378×319 khi chạy offscreen), `stats_panel` hiện bên trong; chiều cao `ControlPanel` trước và sau khi mở đều 705 px (không đổi bố cục); bấm ☰ lần nữa đóng cửa sổ.
-- Luồng chức năng kiểm tra lại sau tái cấu trúc: trạng thái nút ban đầu, NEW GAME theo độ khó, nhập đề bằng tay (bấm lại số để xóa), khóa thuật toán/bàn cờ khi giải, Auto với đề xung đột tự dừng, Gợi ý khi Auto, Gợi ý khi đủ 81 ô, DSATUR kết thúc “Đã giải xong”, cửa sổ thống kê mở/đóng không đổi bố cục — tất cả đạt.
-- Hộp thoại thông báo: `ThongBaoDialog` hiển thị 420×149 px (offscreen) với badge màu đúng loại (`#2563EB`, `#059669`, `#D97706`, `#DC2626`); toàn bộ lời gọi `QMessageBox` đã được thay thế; kiểm tra các hộp thoại lỗi tạo đề, nhập đề lỗi, chưa hoàn thành, gợi ý, kết thúc giải và chúc mừng đều có tiêu đề + nội dung + chi tiết.
+- Luồng chức năng kiểm tra lại sau tái cấu trúc: trạng thái nút ban đầu, NEW GAME theo độ khó, nhập đề bằng tay (bấm lại số để xóa), khóa thuật toán/bàn cờ khi giải, Auto với đề xung đột tự dừng, DSATUR kết thúc “Đã giải xong”, cửa sổ thống kê mở/đóng không đổi bố cục — tất cả đạt.
+- Hộp thoại thông báo: `ThongBaoDialog` hiển thị 420×149 px (offscreen) với badge màu đúng loại (`#2563EB`, `#059669`, `#D97706`, `#DC2626`); toàn bộ lời gọi `QMessageBox` đã được thay thế; kiểm tra các hộp thoại lỗi tạo đề, nhập đề lỗi, chưa hoàn thành, kết thúc giải và chúc mừng đều có tiêu đề + nội dung + chi tiết.
 - Biểu tượng ứng dụng: `app_icon.svg` (bảng Sudoku 9×9 nền trắng, 4 ô màu) render thành `app_icon.ico` 7 kích thước (16–256 px); `nap_icon().isNull() == False`; `availableSizes()` có đủ 16, 24, 32, 48, 64, 128, 256; biểu tượng cửa sổ chính, QApplication, cửa sổ thống kê, hộp thoại và ảnh 44×44 trên header đã gắn.
 - Taskbar Windows: `SetCurrentProcessExplicitAppUserModelID` trả về 0 (S_OK) và `GetCurrentProcessExplicitAppUserModelID` đọc lại đúng `Sudoku.GraphColoring.Desktop.1`; `QIcon` nạp từ `.ico` có đủ các kích thước.
 - Trang UML: dữ liệu hợp lệ (36 lớp, 57 quan hệ, 6 gói); `node --check` không báo lỗi cú pháp cho `common.js`, `diagram.js`, `main.js`.
@@ -396,7 +394,7 @@ Các con số ô cho sẵn/bước ở trên chỉ là kết quả chạy thử 
 
 ## 8. Việc còn lại
 
-- Chụp ảnh giao diện thật cho Chương 4: giao diện chính, đang giải từng bước, gợi ý, kiểm tra kết quả, bảng thống kê, tạo đề theo độ khó.
+- Chụp ảnh giao diện thật cho Chương 4: giao diện chính, đang giải từng bước, kiểm tra kết quả, bảng thống kê, tạo đề theo độ khó.
 - Viết Chương 4 theo đúng chức năng đã có; ghi rõ phần chưa có vào hạn chế hoặc hướng phát triển (xem mục 9).
 - Vẽ Hình 3.1 (sơ đồ gói) với 6 gói và cạnh phụ thuộc đúng: `gui → support, search (TieBreak), model, results`; `support → solvers, search, model, results`; `solvers → search, model, results`; `search → model`.
 - Thay các chỗ chèn Hình 3.1–3.7 và Bảng 3.1–3.5 của Chương 3; Bảng 3.1 thêm dòng giao diện (đã cài đặt).
@@ -405,49 +403,79 @@ Các con số ô cho sẵn/bước ở trên chỉ là kết quả chạy thử 
 
 ## 9. Các cải thiện giao diện chưa làm (backlog)
 
-Cập nhật: 2026-12-20. Từ đợt này trở đi, mọi gợi ý cải thiện giao diện chưa thực hiện đều được ghi vào đây; khi làm xong thì đánh dấu ☑ kèm ngày/commit.
+Cập nhật: 2026-12-21. Từ đợt này trở đi, mọi gợi ý cải thiện giao diện chưa thực hiện đều được ghi vào đây; khi làm xong thì đánh dấu ☑ kèm ngày/commit.
+
+**Định hướng 2026-12-21:** chương trình là **công cụ trực quan hóa thuật toán**, không phải ứng dụng chơi Sudoku thương mại. Ưu tiên các cải thiện giúp người xem hiểu thuật toán đang làm gì và giúp demo/thuyết trình thuận lợi; các tính năng kiểu người chơi (như Gợi ý) được lược bỏ. **Khu vực chọn thuật toán để sau; thanh tốc độ Auto để sau; bản đồ độ bão hòa không làm.**
 
 ### 9.1. Hiển thị và trải nghiệm cơ bản
 
 - ☑ **Tương phản ô lỗi:** đã làm 2026-12-20 — ô trùng số nền `#DC2626`, chữ trắng đậm.
 - ☑ **Phân biệt ô người dùng và ô cho sẵn:** đã làm 2026-12-20 — số người dùng nhập màu xanh `#1D4ED8`, số cho sẵn màu tối `#0F172A`; bỏ nền pastel theo chữ số.
-- ☑ **Tô sáng ô đang chọn** kể cả khi ô đó là ô bộ giải hoặc ô gợi ý — đã làm 2026-12-20; tái cấu trúc lại thành nền `#2563EB`, chữ trắng, viền `#1E3A8A`.
-- ☑ **Làm rõ các ô cùng số với ô đang chọn** — đã làm 2026-12-20; tái cấu trúc thành nền vàng `#FFD43B`, chữ đậm tối, ưu tiên sau nền bộ giải/gợi ý.
+- ☑ **Tô sáng ô đang chọn** kể cả khi ô đó là ô bộ giải — đã làm 2026-12-20; tái cấu trúc lại thành nền `#2563EB`, chữ trắng, viền `#1E3A8A`.
+- ☑ **Làm rõ các ô cùng số với ô đang chọn** — đã làm 2026-12-20; tái cấu trúc thành nền vàng `#FFD43B`, chữ đậm tối, ưu tiên sau nền bộ giải.
+- ☑ **Bỏ nút Gợi ý và toàn bộ mã gợi ý** — đã làm 2026-12-21: bỏ `btn_goi_y`, `goi_y_sudoku()`, `hint_cells`, hai màu gợi ý, khối QSS `#hint` (xem mục 2.9).
 - ☐ **Câu trạng thái kết thúc ngắn trên `statusBar()`** sau khi giải xong/kẹt/vô nghiệm, để người xem không bỏ lỡ hộp thoại.
-- ☐ **Lịch sử/hoàn tác nước người dùng nhập** và xác nhận trước khi Reset/Đề mới nếu bàn cờ đã bị sửa.
-- ☐ **Phím tắt và điều hướng bằng bàn phím:** phím mũi tên di chuyển ô đang chọn, Ctrl+Z hoàn tác, phím tắt cho Step/Auto/Reset/Đặt lại, thứ tự focus rõ ràng và tooltip cho nút/ô chọn.
+- ☐ **Tự chốt kết quả khi gặp `SOLUTION_FOUND` ở chế độ quay lui:** hiện `BacktrackingSolver` còn cần thêm một lần `step()` để trả `FINISHED`, nên bấm Step lần cuối bàn cờ đã đủ 81 số mà chưa báo “Đã giải xong” (phải bấm thêm lần nữa); có thể gọi thêm một `step()` không đổi bàn cờ ngay khi nhận `SOLUTION_FOUND`.
+- ☐ **Lịch sử/hoàn tác (Undo/Redo) nước người dùng nhập** (`Ctrl+Z`/`Ctrl+Y` chỉ khi focus không nằm ở ô nhập đề để không giành phím với `QLineEdit`) và **xác nhận trước Reset/NEW GAME/nạp đề** nếu bàn cờ đã bị sửa hoặc bộ giải đã chạy; cần thêm chế độ nút Hủy/Đồng ý cho `ThongBaoDialog`.
+- ☐ **Phím tắt và điều hướng bằng bàn phím:** mũi tên di chuyển ô đang chọn (tạo mới nếu chưa chọn), `1–9` nhập số, `Backspace/Delete` xóa, `Esc` bỏ chọn (hoặc dừng Auto nếu đang chạy), phím cho Step/Auto/Pause/Reset; bàn phím tắt phải tránh giành phím khi đang gõ trong ô “ĐỀ SUDOKU” (dùng `QShortcut` theo ngữ cảnh cửa sổ/cửa sổ con hoặc xử lý trong `BoardView.keyPressEvent`), kèm tooltip ghi phím tắt.
+- ☐ **Trạng thái focus rõ ràng và thứ tự Tab hợp lý:** thêm viền focus nổi bật trong `theme.qss` cho nút/ô chọn/công tắc; đặt `setTabOrder` theo thứ tự thao tác; sau khi bấm `NumberPad`/Xóa số nên trả focus về bàn cờ để gõ phím tiếp được ngay.
+- ☐ **Dấu hiệu thường trực cho chế độ nhập đề tay:** hiện chỉ có dòng `statusBar` tắt sau 6 giây; nên có nhãn/banner “Đang nhập đề tay” và nút “Chốt đề” (hoặc ghi rõ Step/Auto sẽ chốt đề) để người dùng biết đang sửa đề chứ không phải đang chơi.
 - ☐ **Lưu/khôi phục thiết lập UI bằng `QSettings`:** độ khó, thuật toán, kiểu phá hòa, công tắc ứng viên, kích thước cửa sổ và vị trí cửa sổ thống kê.
-- ☐ **Hộp thoại Trợ giúp/Phím tắt + chú giải màu:** giải thích ý nghĩa các màu ô (cho sẵn, người dùng, bộ giải, gợi ý, lỗi, cùng số) và danh sách phím tắt.
+- ☐ **Hộp thoại Trợ giúp/Phím tắt + chú giải màu:** giải thích ý nghĩa các màu ô (cho sẵn, người dùng, bộ giải, lỗi, cùng số), ý nghĩa các chỉ số thống kê (nút, lùi, lựa chọn, bắt buộc, ngõ cụt, độ sâu) và danh sách phím tắt.
 - ☐ **Bố cục thích ứng khi thu nhỏ:** cho phép thu gọn/ẩn bớt cột hoặc co bàn cờ để không bị chật trên màn hình 1366×768 và khi tăng scaling Windows.
 - ☐ **Chế độ sáng/tối (tùy chọn, ưu tiên thấp):** bổ sung bộ màu tối trong `theme.qss` nếu cần trình chiếu ban đêm.
 
-### 9.2. Tăng giá trị minh họa thuật toán và khu vực chọn thuật toán
+### 9.2. Tăng giá trị minh họa thuật toán (ưu tiên cao theo định hướng 2026-12-21)
+
+**Khu vực chọn thuật toán — để sau:**
 
 - ☐ **Hiển thị mô tả thuật toán đang chọn:** gọi `SolverFactory.description(loai)` (đã có sẵn trong engine) và hiển thị thêm dòng tóm tắt cấu hình hiệu lực (bộ giải + bộ chọn + kiểu phá hòa) ngay dưới ô chọn thuật toán — làm khu vực chọn thuật toán rõ nghĩa hơn mà không cần thêm thuật toán mới.
 - ☐ **Thiết kế lại khu vực chọn thuật toán thành hai nhóm trực quan:** “Cách giải” (Tham lam / Quay lui) và “Cách chọn ô” (Thứ tự cố định / DSATUR) thay cho một combo bốn mục; hiện lựa chọn kiểu phá hòa khi chọn DSATUR, kèm mô tả thuật toán.
 - ☐ **Khung “Tùy chọn nâng cao” cho `SolveLimits`:** cho phép đặt `maxNodes` (mặc định 0 = không giới hạn) và `solutionLimit` (mặc định 1); cần kiểm tra dữ liệu nhập và ghi rõ tác động tới trạng thái kết quả.
-- ☐ **Hiển thị sự kiện gần nhất sau mỗi bước:** dùng `StepEvent` trả về từ `solver.step()` (`ASSIGN`, `UNASSIGN`, `SOLUTION_FOUND`, `FINISHED`).
+
+**Minh họa từng bước và vòng lặp thuật toán:**
+
+- ☐ **Thẻ “Sự kiện gần nhất” + câu giải thích tự nhiên (`StepExplainer`):** dựng từ `StepEvent` (`ASSIGN`, `UNASSIGN`, `SOLUTION_FOUND`, `FINISHED`), bàn cờ trước bước và hiệu số `stats()` giữa hai lần `step()`, không sửa engine:
+  - `ASSIGN` + 1 ứng viên trước khi tô → “Ô (r,c) chỉ còn một khả năng là d → tô màu bắt buộc.”
+  - `ASSIGN` + ≥2 ứng viên → “Ô (r,c) còn {…} → thử màu nhỏ nhất còn hợp lệ là d (đoán).”
+  - `UNASSIGN` + `deadEnds` tăng 1 → “Ô kế tiếp không còn màu nào (ngõ cụt) → lùi, bỏ màu d ở ô (r,c).”
+  - `UNASSIGN` + `deadEnds` không tăng → “Đã thử hết các khả năng của ô (r,c) → lùi, bỏ màu d.”
+  - `SOLUTION_FOUND` → “Đã tô đủ 81 ô hợp lệ, tìm thấy lời giải.”; `FINISHED` → kết thúc (kẹt/hoàn tất).
+  - Thông tin `forcedMoves`/`choicePoints` đếm khi đỉnh được chọn; có thể đối chiếu trực tiếp với số ứng viên của bàn cờ trước bước.
+  - Hiển thị trong thẻ riêng (ví dụ đầu cột giữa hoặc trong cửa sổ thống kê), không dùng `statusBar` vì thông báo sẽ bị ghi đè.
+- ☐ **Đánh dấu ô vừa thay đổi:** tách khỏi ô đang chọn bằng viền/nhấp nháy: `ASSIGN` vừa xong viền xanh lá; `UNASSIGN` vừa xong viền đỏ/nét đứt và có thể giữ bóng số vừa gỡ (mờ) đến bước kế tiếp — giúp thấy ngay bước quay lui đang xảy ra ở ô nào.
+- ☐ **Bảng “nhánh hiện tại / các lần đoán đang mở”:** dựng ngăn xếp từ chuỗi `ASSIGN`/`UNASSIGN` (vào `ASSIGN` thì push, `UNASSIGN` pop đúng đỉnh); mỗi khung ghi ô, màu đang thử, số ứng viên còn lại lúc chọn, đánh dấu “đoán” hay “bắt buộc”; đếm số lần đoán đang mở. Với `StepExplainer`, có thể hiển thị màu đã thử/còn lại của từng khung đoán (thiết kế cũ ở `walkthrough-gui.md` mục 6.6).
+- ☐ **Nút “Giải tới cuối” (nhảy tới kết quả):** chạy nốt bộ giải ngay để xem trạng thái và thống kê cuối mà không phải chờ Auto. Lý do: trên đề mẫu, quay lui thường có 4208 nút + 4157 lần lùi + 2 sự kiện kết thúc = 8367 bước; Auto 300 ms/bước sẽ mất khoảng 42 phút. Có thể dùng `solve()` (điền `elapsedNanos`) hoặc vòng lặp `step()` nội bộ rồi cập nhật bàn cờ/thống kê một lần. Khác với thanh tốc độ Auto (đang để sau).
+- ☐ **Đề minh họa có chủ đích (preset):** thêm danh sách đề mẫu kèm mô tả hiện tượng để demo/Chương 4:
+  - Đề mẫu hiện tại: quay lui thường 4208 nút / 4157 lùi; quay lui DSATUR 51 nút / 0 lùi; tham lam thứ tự cố định kẹt sau 5 nút.
+  - Một đề DSATUR vẫn phải quay lui (lọc từ `data/puzzle_bank.txt` hoặc đề viết tay).
+  - Một đề vô nghiệm không xung đột (duyệt hết cây) và một đề có ô cho sẵn xung đột (`INVALID_PUZZLE`).
+- ☐ **Xem lại bước trước / tua lịch sử:** lưu lịch sử sự kiện (hoặc ảnh chụp 81 số mỗi bước có giới hạn) để sau khi Auto chạy có thể quay lại xem bước đã lùi; triển khai ở mức vừa–lớn vì `Solver` chỉ tiến một chiều.
+- ☐ **Thanh thông tin ô đang chọn (inspector) + hover:** hiển thị tọa độ, đỉnh số (0–80), vai trò ô (cho sẵn/người dùng/bộ giải/trống), số ứng viên còn lại; khi di chuột qua ô có thể hiện thông tin ngắn ở thanh trạng thái/thẻ phụ.
+- ☐ **Phân biệt hàng/cột/khối khi chọn ô:** thay một sắc xanh nhạt chung bằng ba sắc thái rất nhạt cho 8 ô cùng hàng, 8 ô cùng cột, 4 ô cùng khối còn lại (nhấn mạnh cấu trúc 3 clique của đồ thị Sudoku) kèm chú giải màu gọn ngay dưới bàn cờ.
+- ☐ **Lịch sử lượt chạy gần đây trong cửa sổ thống kê:** ghi lại mỗi lần chạy (thuật toán, kiểu phá hòa, trạng thái, nút, lùi, thời gian) để so sánh nhanh các lần chạy trên cùng đề mà không cần chạy lại; khác với so sánh nhiều bộ giải hàng loạt ở mục 9.3.
+- ☐ **Bảng mã giả / lưu đồ thuật toán kèm dòng đang chạy (tùy chọn):** hiển thị câu mã giả 5–10 dòng của thuật toán đang chọn và tô sáng dòng tương ứng khi có sự kiện `ASSIGN`/`UNASSIGN`/kết thúc.
+- ☐ **Làm rõ nhãn thống kê:** `label_moves` hiện đặt `len(solver_cells)` nên là “số ô bộ giải đang giữ”, không phải tổng số lần tô; đổi tên cho đúng hoặc bổ sung tooltip giải thích `nodes`, `backtracks`, `choicePoints`, `forcedMoves`, `deadEnds`, `maxDepth`.
+- ☐ **Hiển thị thời gian chạy:** `SolveResult.elapsedNanos` chỉ được điền khi gọi `solve()` (chế độ `step()` để 0); nếu hiển thị cho Step/Auto cần tự bấm giờ trong GUI (không tính lúc Pause) hoặc dùng cho nút “Giải tới cuối”.
 - ☑ **Hiển thị số ứng viên dạng công tắc bật/tắt** trong ô trống — đã làm 2026-12-20; tái cấu trúc thành pill switch SVG + QSS trong hàng `switchRow`, nhãn trạng thái “Tắt”/“Bật”, mặc định tắt; khi bật mới gọi `BoardView._tinh_ung_vien()` và vẽ lưới 3×3.
 - ☐ **Thanh tốc độ Auto:** `QSlider`/`QSpinBox` nối với `timer.setInterval(...)` (ví dụ 50–1000 ms). **Để đó, chưa làm theo yêu cầu 2026-12-20.**
-- ☐ **Dòng lý do từng bước và `StepExplainer`:** suy ra lý do từ API công khai, không sửa engine (thiết kế ở `walkthrough-gui.md` mục 6.4–6.5).
-- ☐ **Bảng các lần đoán đang mở** trong `StatsPanel` (ngăn xếp dựng từ `ASSIGN`/`UNASSIGN`; thiết kế ở `walkthrough-gui.md` mục 6.6).
 - ☐ **Công tắc “Tô màu thật”** để tô 9 chữ số bằng 9 màu phân biệt rõ.
 - ☐ ~~**Công tắc “Bản đồ độ bão hòa”**~~ — **không cần làm theo yêu cầu 2026-12-20** (ghi lại để khỏi quên, không ưu tiên).
-- ☐ **Hiển thị thời gian chạy** (`elapsedNanos`/ms) sau khi giải xong bằng `solve()` nếu cần cho phần so sánh.
 
 ### 9.3. Chức năng lớn hơn
 
 - ☐ **So sánh nhiều bộ giải trong giao diện** bằng `BenchmarkRunner` (có thể dùng `QThread`); có thể bổ sung nút “So sánh nhanh trên đề hiện tại” chạy 4 thuật toán trên cùng đề rồi hiện bảng trạng thái / số nút / số lần lùi / thời gian.
-- ☐ **Chạy `solve()` cho Gợi ý trong luồng riêng** (`QThread`) nếu đề khó làm treo cửa sổ.
+- ☐ ~~**Chạy `solve()` cho Gợi ý trong luồng riêng** (`QThread`)~~ — **bỏ vì nút Gợi ý đã bị lược bỏ ngày 2026-12-21.**
 - ☐ **Dùng `SolutionVerifier` cho nút “Kiểm tra kết quả”** thay cho `BoardView.tim_o_trung`; hiển thị mã lỗi/vị trí ô sai nếu có.
 
 ### 9.4. Dọn mã, kiểm thử và tài liệu
 
+- ☑ **Bỏ nút Gợi ý và mã liên quan** — đã làm 2026-12-21: xóa `btn_goi_y`, kết nối tín hiệu, `goi_y_sudoku()`, `hint_cells`, hai hằng màu gợi ý, khối QSS `#hint`; cập nhật Walkthrough và UML.
 - ☐ **Tách `gui/main.py`** thành các nhóm phương thức ngắn hơn (trạng thái giải, nạp đề, tương tác bàn cờ, kiểm tra) — đã tách phần dựng giao diện trong `__init__` thành các khối và file `theme.*`, nhưng các phương thức xử lý vẫn nằm trong `main.py`.
 - ☑ **Gom CSS lặp** trong `control_panel.py`/`stats_panel.py` về một chỗ — đã làm 2026-12-20 (`gui/theme.qss`, `gui/theme.py`, `gui/assets/switch_*.svg`).
 - ☑ **Gắn dữ liệu `Difficulty` trực tiếp vào `combo_do_kho`** — đã làm 2026-12-21 (`combo_do_kho.addItem(..., Difficulty.EASY/MEDIUM/HARD/EXPERT)`; NEW GAME đọc `currentData()`, bỏ nút “Độ khó” và ánh xạ theo chỉ số).
 - ☐ **Thêm script kiểm thử GUI headless** cố định trong repo cho các trạng thái nút/khóa thao tác.
-- ☐ **Chụp ảnh giao diện thật cho Chương 4** (giao diện chính, đang giải, gợi ý, kiểm tra, bảng thống kê, tạo đề).
+- ☐ **Chụp ảnh giao diện thật cho Chương 4** (giao diện chính, đang giải, kiểm tra, bảng thống kê, tạo đề).
 - ☐ **Cập nhật Walkthrough và `uml-engine/data/classes_gui.json`** mỗi khi thêm lớp/phương thức mới.
 
 ### 9.5. Quy ước giữ nguyên

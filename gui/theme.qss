@@ -401,20 +401,6 @@ QPushButton#check:pressed:enabled {
     background-color: #DDD6FE;
 }
 
-QPushButton#hint {
-    background-color: #FEFCE8;
-    color: #A16207;
-}
-
-QPushButton#hint:hover:enabled {
-    background-color: #FEF9C3;
-    border-color: #FDE047;
-}
-
-QPushButton#hint:pressed:enabled {
-    background-color: #FEF08A;
-}
-
 /* ----- Bảng chọn số ----- */
 
 QPushButton#number {
