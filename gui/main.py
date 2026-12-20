@@ -5,9 +5,10 @@ from pathlib import Path
 
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QHBoxLayout,
-    QVBoxLayout, QMessageBox, QPushButton, QFrame, QLabel
+    QVBoxLayout, QMessageBox, QPushButton, QFrame, QLabel,
+    QDialog
 )
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, Qt
 
 from gui.board_view import BoardView
 from gui.control_panel import ControlPanel
@@ -43,10 +44,6 @@ class MainWindow(QMainWindow):
         self.control_panel = ControlPanel()
         self.number_pad = NumberPad()
         self.stats_panel = StatsPanel()
-
-        # Bang thong ke an mac dinh
-        self.thong_ke_dang_mo = False
-        self.stats_panel.hide()
 
         # Nap danh sach thuat toan
         self.control_panel.combo_thuat_toan.clear()
@@ -123,8 +120,7 @@ class MainWindow(QMainWindow):
         layout_dieu_khien.setContentsMargins(0, 0, 0, 0)
         layout_dieu_khien.addWidget(self.control_panel)
 
-        cot_ben_phai.addWidget(self.stats_panel, 2)
-        cot_ben_phai.addWidget(the_dieu_khien, 3)
+        cot_ben_phai.addWidget(the_dieu_khien, 1)
 
         # Noi dung chinh
         noi_dung_chinh = QHBoxLayout()
@@ -144,6 +140,24 @@ class MainWindow(QMainWindow):
         layout_chinh.addLayout(noi_dung_chinh, 1)
         self.setCentralWidget(widget_chinh)
         self.statusBar().setSizeGripEnabled(False)
+
+        # Cua so nho rieng cho bang thong ke (khong chiem cho bo cuc ben phai)
+        self.stats_window = QDialog(self)
+        self.stats_window.setObjectName("statsWindow")
+        self.stats_window.setWindowTitle("Thống kê thuật toán")
+        self.stats_window.setModal(False)
+        self.stats_window.setWindowFlag(
+            Qt.WindowType.WindowContextHelpButtonHint,
+            False
+        )
+        self.stats_window.setStyleSheet(nap_theme())
+
+        bo_cuc_thong_ke = QVBoxLayout(self.stats_window)
+        bo_cuc_thong_ke.setContentsMargins(12, 12, 12, 12)
+        bo_cuc_thong_ke.addWidget(self.stats_panel)
+
+        self.stats_window.hide()
+        self._da_mo_thong_ke = False
 
         # Luu ngan hang de Sudoku
         self.puzzle_bank = None
@@ -286,14 +300,22 @@ class MainWindow(QMainWindow):
         self.control_panel.khung_pha_hoa.setVisible(la_dsatur)
 
     def an_hien_thong_ke(self):
+        if self.stats_window.isVisible():
+            self.stats_window.hide()
+            return
 
-        # Dao trang thai hien thi
-        self.thong_ke_dang_mo = not self.thong_ke_dang_mo
+        self.stats_window.adjustSize()
+        if not self._da_mo_thong_ke:
+            self._da_mo_thong_ke = True
+            tam = self.frameGeometry().center()
+            self.stats_window.move(
+                tam.x() - self.stats_window.width() // 2,
+                tam.y() - self.stats_window.height() // 2
+            )
 
-        # An hoac hien bang thong ke
-        self.stats_panel.setVisible(
-            self.thong_ke_dang_mo
-        )
+        self.stats_window.show()
+        self.stats_window.raise_()
+        self.stats_window.activateWindow()
 
     def xoa_so_dang_chon(self):
 

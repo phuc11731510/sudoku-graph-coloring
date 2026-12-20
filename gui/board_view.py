@@ -22,6 +22,9 @@ MAU_CHU_O_CHON = "#FFFFFF"
 MAU_CHU_LOI = "#FFFFFF"
 MAU_UNG_VIEN = "#64748B"
 MAU_UNG_VIEN_O_CHON = "#DBEAFE"
+MAU_NEN_UNG_VIEN_TRUNG = "#FFF9E8"
+MAU_UNG_VIEN_TRUNG = "#FFE8A3"
+MAU_CHU_UNG_VIEN_TRUNG = "#92400E"
 MAU_LUOI_MANH = "#D7DFEB"
 MAU_LUOI_DAM = "#334155"
 
@@ -137,6 +140,11 @@ class BoardView(QWidget):
             hang_chon, cot_chon = self.selected_cell
             so_dang_chon = self.board[hang_chon][cot_chon]
 
+        # Tinh ung vien khi can ve hoac khi can lam noi cac o co ung vien trung so
+        ung_vien = None
+        if self.hien_ung_vien or so_dang_chon not in (None, 0):
+            ung_vien = self._tinh_ung_vien()
+
         # Ve mau nen cac o
         for i in range(9):
             for j in range(9):
@@ -163,6 +171,15 @@ class BoardView(QWidget):
                 # O duoc goi y
                 if (i, j) in self.hint_cells:
                     mau_nen = QColor(MAU_NEN_GOI_Y)
+
+                # O trong co ung vien trung so voi o dang chon: to nen rat nhe
+                if (
+                    gia_tri == 0
+                    and so_dang_chon not in (None, 0)
+                    and ung_vien is not None
+                    and so_dang_chon in ung_vien[i][j]
+                ):
+                    mau_nen = QColor(MAU_NEN_UNG_VIEN_TRUNG)
 
                 # Cac o cung so voi o dang chon: to vang ro
                 if (
@@ -231,10 +248,13 @@ class BoardView(QWidget):
 
         # Ve cac so ung vien trong cac o trong (chi khi bat)
         if self.hien_ung_vien:
-            ung_vien = self._tinh_ung_vien()
+            if ung_vien is None:
+                ung_vien = self._tinh_ung_vien()
+
             phong_chu_ung_vien = max(7, int(o * 0.19))
             font_ung_vien = QFont("Segoe UI", phong_chu_ung_vien)
-            painter.setFont(font_ung_vien)
+            font_ung_vien_dam = QFont("Segoe UI", phong_chu_ung_vien)
+            font_ung_vien_dam.setWeight(QFont.Weight.Bold)
 
             le = o * 0.06
             kich_thuoc_con = (o - 2 * le) / 3
@@ -250,6 +270,7 @@ class BoardView(QWidget):
                         if self.selected_cell == (i, j)
                         else MAU_UNG_VIEN
                     )
+                    painter.setFont(font_ung_vien)
                     painter.setPen(QColor(mau_ung_vien))
 
                     goc_x = x + j * o + le
@@ -264,6 +285,28 @@ class BoardView(QWidget):
                             kich_thuoc_con,
                             kich_thuoc_con
                         )
+
+                        trung_so = (
+                            so_dang_chon not in (None, 0)
+                            and so == so_dang_chon
+                        )
+
+                        if trung_so:
+                            painter.save()
+                            painter.setPen(Qt.PenStyle.NoPen)
+                            painter.setBrush(QColor(MAU_UNG_VIEN_TRUNG))
+                            painter.drawRoundedRect(
+                                o_con.adjusted(1.5, 1.5, -1.5, -1.5),
+                                3,
+                                3
+                            )
+                            painter.restore()
+                            painter.setFont(font_ung_vien_dam)
+                            painter.setPen(QColor(MAU_CHU_UNG_VIEN_TRUNG))
+                        else:
+                            painter.setFont(font_ung_vien)
+                            painter.setPen(QColor(mau_ung_vien))
+
                         painter.drawText(
                             o_con,
                             Qt.AlignmentFlag.AlignCenter,
@@ -321,7 +364,13 @@ class BoardView(QWidget):
             ):
                 cot = int((vi_tri_x - x) / o)
                 hang = int((vi_tri_y - y) / o)
-                self.selected_cell = (hang, cot)
+                o_chon_moi = (hang, cot)
+
+                # Bam lai dung o dang chon thi bo chon (tat tô sáng)
+                if self.selected_cell == o_chon_moi:
+                    self.selected_cell = None
+                else:
+                    self.selected_cell = o_chon_moi
             else:
                 self.selected_cell = None
 
@@ -330,6 +379,13 @@ class BoardView(QWidget):
             self.update()
 
     def keyPressEvent(self, event):
+
+        # Phim Esc: bo chon o va tat toan bo tô sáng
+        if event.key() == Qt.Key.Key_Escape:
+            if self.selected_cell is not None:
+                self.selected_cell = None
+                self.update()
+            return
 
         # Khong cho sua ban co khi bo giai dang chay
         if self.khoa_nhap:
