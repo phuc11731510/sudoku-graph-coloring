@@ -415,10 +415,16 @@ Cập nhật: 2026-12-20. Từ đợt này trở đi, mọi gợi ý cải thi�
 - ☑ **Làm rõ các ô cùng số với ô đang chọn** — đã làm 2026-12-20; tái cấu trúc thành nền vàng `#FFD43B`, chữ đậm tối, ưu tiên sau nền bộ giải/gợi ý.
 - ☐ **Câu trạng thái kết thúc ngắn trên `statusBar()`** sau khi giải xong/kẹt/vô nghiệm, để người xem không bỏ lỡ hộp thoại.
 - ☐ **Lịch sử/hoàn tác nước người dùng nhập** và xác nhận trước khi Reset/Đề mới nếu bàn cờ đã bị sửa.
+- ☐ **Phím tắt và điều hướng bằng bàn phím:** phím mũi tên di chuyển ô đang chọn, Ctrl+Z hoàn tác, phím tắt cho Step/Auto/Reset/Đặt lại, thứ tự focus rõ ràng và tooltip cho nút/ô chọn.
+- ☐ **Lưu/khôi phục thiết lập UI bằng `QSettings`:** độ khó, thuật toán, kiểu phá hòa, công tắc ứng viên, kích thước cửa sổ và vị trí cửa sổ thống kê.
+- ☐ **Hộp thoại Trợ giúp/Phím tắt + chú giải màu:** giải thích ý nghĩa các màu ô (cho sẵn, người dùng, bộ giải, gợi ý, lỗi, cùng số) và danh sách phím tắt.
+- ☐ **Bố cục thích ứng khi thu nhỏ:** cho phép thu gọn/ẩn bớt cột hoặc co bàn cờ để không bị chật trên màn hình 1366×768 và khi tăng scaling Windows.
+- ☐ **Chế độ sáng/tối (tùy chọn, ưu tiên thấp):** bổ sung bộ màu tối trong `theme.qss` nếu cần trình chiếu ban đêm.
 
 ### 9.2. Tăng giá trị minh họa thuật toán và khu vực chọn thuật toán
 
 - ☐ **Hiển thị mô tả thuật toán đang chọn:** gọi `SolverFactory.description(loai)` (đã có sẵn trong engine) và hiển thị thêm dòng tóm tắt cấu hình hiệu lực (bộ giải + bộ chọn + kiểu phá hòa) ngay dưới ô chọn thuật toán — làm khu vực chọn thuật toán rõ nghĩa hơn mà không cần thêm thuật toán mới.
+- ☐ **Thiết kế lại khu vực chọn thuật toán thành hai nhóm trực quan:** “Cách giải” (Tham lam / Quay lui) và “Cách chọn ô” (Thứ tự cố định / DSATUR) thay cho một combo bốn mục; hiện lựa chọn kiểu phá hòa khi chọn DSATUR, kèm mô tả thuật toán.
 - ☐ **Khung “Tùy chọn nâng cao” cho `SolveLimits`:** cho phép đặt `maxNodes` (mặc định 0 = không giới hạn) và `solutionLimit` (mặc định 1); cần kiểm tra dữ liệu nhập và ghi rõ tác động tới trạng thái kết quả.
 - ☐ **Hiển thị sự kiện gần nhất sau mỗi bước:** dùng `StepEvent` trả về từ `solver.step()` (`ASSIGN`, `UNASSIGN`, `SOLUTION_FOUND`, `FINISHED`).
 - ☑ **Hiển thị số ứng viên dạng công tắc bật/tắt** trong ô trống — đã làm 2026-12-20; tái cấu trúc thành pill switch SVG + QSS trong hàng `switchRow`, nhãn trạng thái “Tắt”/“Bật”, mặc định tắt; khi bật mới gọi `BoardView._tinh_ung_vien()` và vẽ lưới 3×3.
