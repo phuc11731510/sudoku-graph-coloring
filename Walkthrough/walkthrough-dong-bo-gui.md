@@ -374,8 +374,10 @@ Cập nhật: 2026-12-20. Từ đợt này trở đi, mọi gợi ý cải thi�
 - ☐ **Câu trạng thái kết thúc ngắn trên `statusBar()`** sau khi giải xong/kẹt/vô nghiệm, để người xem không bỏ lỡ hộp thoại.
 - ☐ **Lịch sử/hoàn tác nước người dùng nhập** và xác nhận trước khi Reset/Đề mới nếu bàn cờ đã bị sửa.
 
-### 9.2. Tăng giá trị minh họa thuật toán
+### 9.2. Tăng giá trị minh họa thuật toán và khu vực chọn thuật toán
 
+- ☐ **Hiển thị mô tả thuật toán đang chọn:** gọi `SolverFactory.description(loai)` (đã có sẵn trong engine) và hiển thị thêm dòng tóm tắt cấu hình hiệu lực (bộ giải + bộ chọn + kiểu phá hòa) ngay dưới ô chọn thuật toán — làm khu vực chọn thuật toán rõ nghĩa hơn mà không cần thêm thuật toán mới.
+- ☐ **Khung “Tùy chọn nâng cao” cho `SolveLimits`:** cho phép đặt `maxNodes` (mặc định 0 = không giới hạn) và `solutionLimit` (mặc định 1); cần kiểm tra dữ liệu nhập và ghi rõ tác động tới trạng thái kết quả.
 - ☐ **Hiển thị sự kiện gần nhất sau mỗi bước:** dùng `StepEvent` trả về từ `solver.step()` (`ASSIGN`, `UNASSIGN`, `SOLUTION_FOUND`, `FINISHED`).
 - ☑ **Hiển thị số ứng viên dạng công tắc bật/tắt** trong ô trống — đã làm 2026-12-20; tái cấu trúc thành pill switch SVG + QSS trong hàng `switchRow`, nhãn trạng thái “Tắt”/“Bật”, mặc định tắt; khi bật mới gọi `BoardView._tinh_ung_vien()` và vẽ lưới 3×3.
 - ☐ **Thanh tốc độ Auto:** `QSlider`/`QSpinBox` nối với `timer.setInterval(...)` (ví dụ 50–1000 ms). **Để đó, chưa làm theo yêu cầu 2026-12-20.**
@@ -387,7 +389,7 @@ Cập nhật: 2026-12-20. Từ đợt này trở đi, mọi gợi ý cải thi�
 
 ### 9.3. Chức năng lớn hơn
 
-- ☐ **So sánh nhiều bộ giải trong giao diện** bằng `BenchmarkRunner` (có thể dùng `QThread`).
+- ☐ **So sánh nhiều bộ giải trong giao diện** bằng `BenchmarkRunner` (có thể dùng `QThread`); có thể bổ sung nút “So sánh nhanh trên đề hiện tại” chạy 4 thuật toán trên cùng đề rồi hiện bảng trạng thái / số nút / số lần lùi / thời gian.
 - ☐ **Chạy `solve()` cho Gợi ý trong luồng riêng** (`QThread`) nếu đề khó làm treo cửa sổ.
 - ☐ **Dùng `SolutionVerifier` cho nút “Kiểm tra kết quả”** thay cho `BoardView.tim_o_trung`; hiển thị mã lỗi/vị trí ô sai nếu có.
 
