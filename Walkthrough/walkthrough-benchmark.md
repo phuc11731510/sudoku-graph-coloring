@@ -1,6 +1,6 @@
 # Walkthrough: Dữ liệu và thực nghiệm
 
-Cập nhật: 2026-12-21. Trạng thái: **đã chạy thực nghiệm bằng `BenchmarkRunner`** trên đề mẫu 30 ô và 80 đề sinh từ `data/puzzle_bank.txt` (seed 20261221, 20 đề mỗi mức), đã đưa số liệu vào Chương 4 của báo cáo. Quy ước dưới đây giữ cho lần chạy lại.
+Cập nhật: 2026-12-21. Trạng thái: **đã chạy thực nghiệm bằng `BenchmarkRunner`** trên đề mẫu 30 ô (lưu làm mốc kiểm tra) và 80 đề sinh từ `data/puzzle_bank.txt` (seed 20261221, 20 đề mỗi mức); Chương 4 của báo cáo chỉ dùng bộ 80 đề. Quy ước dưới đây giữ cho lần chạy lại.
 
 ## 1. Mục tiêu
 
@@ -72,7 +72,7 @@ Quy tắc:
 | Greedy + first-uncolored | STUCK | 5 | 0 | 4 | 1 | 1 | 0,26 |
 | Greedy + DSATUR | SOLVED | 51 | 0 | 0 | 51 | 0 | 3,92 |
 
-Số liệu đo ngày 2026-12-21 trên đề mẫu, thời gian là trung vị 5 lượt bằng `BenchmarkRunner`. Các số 4208 / 4157 / 51 / 5 khớp mốc kiểm tra. Bảng kết quả 80 đề nằm ở mục 4.4–4.5 của báo cáo.
+Số liệu đo ngày 2026-12-21 trên đề mẫu, thời gian là trung vị 5 lượt bằng `BenchmarkRunner`, dùng làm mốc kiểm tra nội bộ (Chương 4 không dùng đề mẫu làm dữ liệu thực nghiệm). Các số 4208 / 4157 / 51 / 5 khớp mốc kiểm tra. Bảng kết quả 80 đề nằm ở mục 4.4–4.5 của báo cáo.
 
 ## 6. Chỉ số tổng hợp
 
