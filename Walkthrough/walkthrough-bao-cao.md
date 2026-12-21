@@ -72,9 +72,10 @@ Hình:
 - 3.6 Cây tìm kiếm quay lui và dãy sự kiện.
 - 3.7 Lưu đồ bộ giải tham lam.
 - 4.1 Giao diện chính.
-- 4.2 Xem trước Half-step và thẻ diễn biến trực quan.
-- 4.3 Kết quả Finish và cửa sổ thống kê.
-- 4.4 Biểu đồ so sánh kết quả thực nghiệm.
+- 4.2 Cận cảnh bàn cờ với ô đang chọn, lưới ứng viên và các dấu trạng thái.
+- 4.3 Xem trước Half-step và thẻ diễn biến trực quan.
+- 4.4 Kết quả Finish và cửa sổ thống kê.
+- 4.5 Biểu đồ so sánh kết quả thực nghiệm.
 
 Bảng:
 
@@ -124,3 +125,4 @@ Bảng:
 - Ngày 2026-12-21 (tiếp 4): sửa theo phản hồi — **bấm Half-step hai lần để xem trước rồi chốt** (nút Half-step không bị disable khi có BuocCho, property cho_chot=true, lần 2 gọi _hoan_tat_buoc_cho()); **chỉ hiện viền focus khi focus đến từ bàn phím** bằng FocusBangPhimFilter trong gui/theme.py + dynamic property ocus_bang_phim, QSS đổi từ :focus sang [focus_bang_phim="true"] (click chuột không viền; không còn Step tự nhận focus/viền do disable Half-step); giữ outline:none bỏ khung chấm Windows. Cập nhật UML lên 47 lớp, 79 quan hệ.
 - Ngày 2026-12-21 (tiếp 5): đổi nhãn các nút quá trình giải sang tiếng Anh đồng bộ (`Half-step`, `Step`, `Auto`, `Pause`, `Reset`, `Finish`, `Check result`; tooltip/thông báo vẫn tiếng Việt); sửa lỗi không bấm được Half-step sau khi xem lại bước trước — khi đang xem lịch sử mà bộ giải chưa kết thúc, Half-step vẫn bật và bấm sẽ về mốc mới nhất rồi xem trước bước kế tiếp (bấm lần 2 chốt); nếu bộ giải đã kết thúc thì nút tắt kèm tooltip nhắc Reset. Cập nhật Walkthrough (mục 2.11, kiểm thử) và UML cho khớp.
 - Ngày 2026-12-21 (tiếp 6): viết đầy đủ Chương 4 (4.1–4.7) vào tab báo cáo, bỏ câu nhắc lại nội dung Chương 3 ở mở đầu Chương 4, không nêu phiên bản Windows/CPU/cấu hình máy trong 4.1. Số liệu lấy từ `BenchmarkRunner` (đề mẫu 30 ô cho sẵn: 5 lượt, trung vị; 80 đề sinh từ `data/puzzle_bank.txt` bằng `PuzzleGenerator` seed 20261221, 20 đề mỗi mức: 3 lượt, trung vị, `SolveLimits(20000, 1)`; đề mẫu `SolveLimits.defaults()`). Trước khi đo có sửa hai lời gọi API cũ trong `SolutionVerifier` (`Puzzle.color` → `Puzzle.givenAt`, `SudokuGraph.edges()` → `GRAPH.edges`), không đổi phép kiểm tra hay UML. Chương 4 đã chừa 4 placeholder hình và 4 placeholder bảng đúng định dạng Chương 3 (14 pt, căn đều, giãn dòng 1,3); hình/bảng thật vẫn chưa chèn.
+- Ngày 2026-12-21 (tiếp 7): ở 4.1 bỏ cụm “offscreen”, bỏ nhắc tệp SVG và thư mục `Walkthrough/`; viết lại 4.2 theo hướng dễ đọc, tránh lặp lại danh sách lớp/phương thức của Chương 3; thêm placeholder Hình 4.2 “Cận cảnh bàn cờ với ô đang chọn, lưới ứng viên và các dấu trạng thái” giữa Hình 4.1 và Hình 4.3, đánh số lại các hình sau thành 4.3–4.5 và cập nhật câu tham chiếu (Chương 4 hiện có 5 placeholder hình và 4 placeholder bảng); tách/viết lại đoạn diễn giải sự kiện, lịch sử, phím tắt và viền focus trong 4.3 thành 3 đoạn ngắn dễ hiểu, bỏ các tên lớp/tệp trong mã.
