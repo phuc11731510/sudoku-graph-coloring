@@ -1,6 +1,6 @@
 # Walkthrough: Dữ liệu và thực nghiệm
 
-Cập nhật: 2026-12-21. Trạng thái: **đã chạy thực nghiệm bằng `BenchmarkRunner`** trên đề mẫu 30 ô (lưu làm mốc kiểm tra) và 80 đề sinh từ `data/puzzle_bank.txt` (seed 20261221, 20 đề mỗi mức); Chương 4 của báo cáo chỉ dùng bộ 80 đề. Quy ước dưới đây giữ cho lần chạy lại.
+Cập nhật: 2026-12-23. Trạng thái: **đã chạy thực nghiệm bằng `BenchmarkRunner`** trên đề mẫu 30 ô (lưu làm mốc kiểm tra) và 800 đề sinh từ `data/puzzle_bank.txt` (seed 20261221, 200 đề mỗi mức); Chương 4 của báo cáo dùng bộ 800 đề và không nêu nguồn/seed. Quy ước dưới đây giữ cho lần chạy lại.
 
 ## 1. Mục tiêu
 
@@ -43,7 +43,7 @@ Quy tắc:
 - Tập lớn để ở `data/large/`, bị `.gitignore`, ghi cách tải trong `data/README.md`.
 - Không đưa tập chưa rõ giấy phép vào repo.
 
-Đã dùng (2026-12-21): `data/puzzle_bank.txt` gồm 10.437 đề thuộc 33 layer; `PuzzleGenerator` với seed 20261221 sinh 20 đề cho mỗi mức `Difficulty` (Dễ: layer 1–5, Trung bình: 6–12, Khó: 13–25, Chuyên gia: 26–33), tổng 80 đề. Đề mẫu 30 ô cho sẵn: `53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79`.
+Đã dùng (2026-12-23): `data/puzzle_bank.txt` gồm 10.437 đề thuộc 33 layer; `PuzzleGenerator` với seed 20261221 sinh 200 đề phân biệt cho mỗi mức `Difficulty` (Dễ: layer 1–5, Trung bình: 6–12, Khó: 13–25, Chuyên gia: 26–33), tổng 800 đề. Đề mẫu 30 ô cho sẵn giữ làm mốc kiểm tra nội bộ: `53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79`.
 
 ## 4. Cách đo
 
@@ -57,8 +57,8 @@ Mỗi lần chạy:
 Quy tắc:
 
 - Thời gian chỉ đo quanh `solve`, không tính đọc file và kiểm tra.
-- Chạy lặp `N` lần và lấy trung vị tổng `elapsedNanos` (đề mẫu: 5 lượt mỗi bộ giải; 80 đề: 3 lượt cho mỗi cặp bộ giải × mức độ).
-- Giới hạn dùng trong thực nghiệm: `SolveLimits(maxNodes=20000, solutionLimit=1)` cho 80 đề; `SolveLimits.defaults()` cho đề mẫu.
+- Chạy lặp `N` lần và lấy trung vị tổng `elapsedNanos` (đề mẫu: 5 lượt mỗi bộ giải; 800 đề: 3 lượt cho mỗi cặp bộ giải × mức độ).
+- Giới hạn dùng trong thực nghiệm: `SolveLimits(maxNodes=20000, solutionLimit=1)` cho 800 đề; `SolveLimits.defaults()` cho đề mẫu.
 - Cùng một máy, cùng một phiên bản Python cho mọi bộ giải.
 - Ghi rõ `maxNodes`, `solutionLimit` nếu dùng.
 - Không so sánh thời gian giữa các máy khác nhau.
@@ -72,7 +72,9 @@ Quy tắc:
 | Greedy + first-uncolored | STUCK | 5 | 0 | 4 | 1 | 1 | 0,26 |
 | Greedy + DSATUR | SOLVED | 51 | 0 | 0 | 51 | 0 | 3,92 |
 
-Số liệu đo ngày 2026-12-21 trên đề mẫu, thời gian là trung vị 5 lượt bằng `BenchmarkRunner`, dùng làm mốc kiểm tra nội bộ (Chương 4 không dùng đề mẫu làm dữ liệu thực nghiệm). Các số 4208 / 4157 / 51 / 5 khớp mốc kiểm tra. Bảng kết quả 80 đề nằm ở mục 4.4–4.5 của báo cáo.
+Số liệu đo ngày 2026-12-21 trên đề mẫu, thời gian là trung vị 5 lượt bằng `BenchmarkRunner`, dùng làm mốc kiểm tra nội bộ (Chương 4 không dùng đề mẫu làm dữ liệu thực nghiệm). Các số 4208 / 4157 / 51 / 5 khớp mốc kiểm tra. Bảng kết quả 800 đề nằm ở mục 4.4–4.5 của báo cáo.
+
+Kết quả 800 đề (2026-12-23, 200 đề mỗi mức, 3 lượt, trung vị): quay lui thứ tự cố định 569/800 (chạm giới hạn 231), quay lui DSATUR 772/800 (28), tham lam thứ tự cố định 6/800, tham lam DSATUR 417/800. Thời gian/đề toàn bộ: 149,12 / 125,08 / 0,34 / 2,82 ms. Bảng 4.1–4.4 đã chèn bảng thật; Hình 4.1–4.5 còn placeholder.
 
 ## 6. Chỉ số tổng hợp
 
@@ -106,8 +108,8 @@ Trước khi tin số liệu:
 
 ## 8. Trạng thái các việc đã nêu
 
-- Đã chọn tập đề: ngân hàng `data/puzzle_bank.txt` và 80 đề sinh bằng `PuzzleGenerator` seed 20261221.
+- Đã chọn tập đề: ngân hàng `data/puzzle_bank.txt` và 800 đề phân biệt sinh bằng `PuzzleGenerator` seed 20261221 (200 đề mỗi mức).
 - Đã có `PuzzleBank`, `PuzzleGenerator`, `PuzzleSetReader`, `BenchmarkRunner`; đã sửa hai lời gọi API cũ trong `SolutionVerifier` (`Puzzle.color` → `Puzzle.givenAt`, `SudokuGraph.edges()` → `GRAPH.edges`) trước khi đo, phép kiểm tra và UML không đổi.
-- Đã chạy đề mẫu (5 lượt) và 80 đề (3 lượt), đối chiếu mốc 4208 / 4157 / 51 / 5.
-- Đã đưa bảng số liệu và nhận xét vào Chương 4, kèm placeholder `[Bảng 4.x. ... — chỗ chèn bảng]` và `[Hình 4.x. ... — chỗ chèn hình]`.
-- Còn lại: chèn bảng và biểu đồ thật vào Google Doc; tùy chọn lưu script chạy chuẩn vào `tools/run_benchmark.py` (lần đo này chạy bằng script tạm ngoài repo, chỉ gọi `BenchmarkRunner`).
+- Đã chạy đề mẫu (5 lượt) và 800 đề (3 lượt), đối chiếu mốc 4208 / 4157 / 51 / 5.
+- Đã đưa bảng số liệu và nhận xét vào Chương 4; đã chèn bảng thật 4.1–4.4, viết lại 4.5 ngắn theo bảng, cập nhật 4.6–4.7.
+- Còn lại: chèn biểu đồ thật cho Hình 4.5; tùy chọn lưu script chạy chuẩn vào `tools/run_benchmark.py` (lần đo này chạy bằng script tạm ngoài repo, chỉ gọi `BenchmarkRunner`).

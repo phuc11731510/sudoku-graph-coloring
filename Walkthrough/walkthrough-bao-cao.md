@@ -1,6 +1,6 @@
 # Walkthrough: Báo cáo cuối kỳ
 
-Cập nhật: 2026-12-21. Trạng thái: **đã có sườn trong Google Doc; đang viết nội dung. Các mục 1.3, 1.4, 3.1–3.7 và Chương 4 (4.1–4.7) đã có bản thảo; hình và bảng của Chương 3 và Chương 4 còn placeholder chờ chèn hình/bảng thật.**
+Cập nhật: 2026-12-23. Trạng thái: **đã có sườn trong Google Doc; đang viết nội dung. Các mục 1.3, 1.4, 3.1–3.7 và Chương 4 (4.1–4.7) đã có bản thảo; bảng 4.1–4.4 đã chèn bảng thật, các hình của Chương 3 và Chương 4 còn placeholder chờ chèn hình thật.**
 
 ## 1. Tài liệu chung
 
@@ -85,10 +85,10 @@ Bảng:
 - 3.3 So sánh thứ tự cố định và DSATUR.
 - 3.4 So sánh bộ giải tham lam và bộ giải quay lui.
 - 3.5 Các kiểm tra của SolutionVerifier.
-- 4.1 Bộ đề thực nghiệm sinh từ ngân hàng đề (seed 20261221, 20 đề mỗi mức).
-- 4.2 Kết quả hai bộ giải quay lui trên 80 đề (maxNodes = 20.000).
-- 4.3 Kết quả hai bộ giải tham lam trên 80 đề.
-- 4.4 So sánh tổng hợp bốn thuật toán trên 80 đề.
+- 4.1 Đặc điểm bốn mức độ của bộ đề thực nghiệm (200 đề mỗi mức).
+- 4.2 Kết quả hai bộ giải quay lui trên 800 đề (maxNodes = 20.000).
+- 4.3 Kết quả hai bộ giải tham lam trên 800 đề.
+- 4.4 So sánh tổng hợp bốn thuật toán trên 800 đề.
 
 ## 6. Thứ tự viết
 
@@ -108,7 +108,7 @@ Bảng:
 - Bảng ký hiệu đang còn ví dụ `CNN` của mẫu.
 - Mục lục chưa sinh từ heading.
 - Tài liệu tham khảo còn ba mục mẫu.
-- Chưa chèn hình và bảng thật (Chương 3 và Chương 4 đã có placeholder đúng định dạng; Chương 4 đã có đủ chữ và chỗ chèn).
+- Chưa chèn hình thật; các bảng 4.1–4.4 của Chương 4 đã chèn bảng thật (các bảng/hình Chương 3 còn placeholder).
 
 ## 8. Lưu ý
 
@@ -127,3 +127,4 @@ Bảng:
 - Ngày 2026-12-21 (tiếp 6): viết đầy đủ Chương 4 (4.1–4.7) vào tab báo cáo, bỏ câu nhắc lại nội dung Chương 3 ở mở đầu Chương 4, không nêu phiên bản Windows/CPU/cấu hình máy trong 4.1. Số liệu lấy từ `BenchmarkRunner` (đề mẫu 30 ô cho sẵn: 5 lượt, trung vị; 80 đề sinh từ `data/puzzle_bank.txt` bằng `PuzzleGenerator` seed 20261221, 20 đề mỗi mức: 3 lượt, trung vị, `SolveLimits(20000, 1)`; đề mẫu `SolveLimits.defaults()`). Trước khi đo có sửa hai lời gọi API cũ trong `SolutionVerifier` (`Puzzle.color` → `Puzzle.givenAt`, `SudokuGraph.edges()` → `GRAPH.edges`), không đổi phép kiểm tra hay UML. Chương 4 đã chừa 4 placeholder hình và 4 placeholder bảng đúng định dạng Chương 3 (14 pt, căn đều, giãn dòng 1,3); hình/bảng thật vẫn chưa chèn.
 - Ngày 2026-12-21 (tiếp 7): ở 4.1 bỏ cụm “offscreen”, bỏ nhắc tệp SVG và thư mục `Walkthrough/`; viết lại 4.2 theo hướng dễ đọc, tránh lặp lại danh sách lớp/phương thức của Chương 3; thêm placeholder Hình 4.2 “Cận cảnh bàn cờ với ô đang chọn, lưới ứng viên và các dấu trạng thái” giữa Hình 4.1 và Hình 4.3, đánh số lại các hình sau thành 4.3–4.5 và cập nhật câu tham chiếu (Chương 4 hiện có 5 placeholder hình và 4 placeholder bảng); tách/viết lại đoạn diễn giải sự kiện, lịch sử, phím tắt và viền focus trong 4.3 thành 3 đoạn ngắn dễ hiểu, bỏ các tên lớp/tệp trong mã.
 - Ngày 2026-12-21 (tiếp 8): bỏ đề mẫu 30 ô khỏi tập thực nghiệm của Chương 4 — 4.4 chỉ còn bộ 80 đề sinh từ ngân hàng đề (bỏ đoạn kết quả đề mẫu ở 4.5, bỏ câu đề mẫu ở 4.6, bỏ chi tiết chạy đề mẫu trong 4.4; 4.1 đổi “ví dụ trên đề mẫu” thành “các ví dụ”); giữ nguyên đoạn ví dụ độc lập ở Mở đầu. Ở Chương 2/3 bỏ các mắt xích gắn với đề mẫu không hiện diện: câu “đề mẫu minh họa” ở 2.6, câu “Các ví dụ dùng lại đề mẫu ở chương 2” ở đầu Chương 3, và viết lại đoạn 3.6 theo hướng tổng quát, không nêu 5 ô / 51 ô của đề mẫu. Số liệu thực nghiệm trong Chương 4 chỉ còn lấy từ 80 đề.
+- Ngày 2026-12-23: chuyển Chương 4 sang thực nghiệm **800 đề (200 đề mỗi mức)**, chạy trực tiếp bằng `BenchmarkRunner` trên máy: `SolveLimits(20000, 1)`, 3 lượt lấy trung vị. Kết quả tổng: quay lui thứ tự cố định 569/800 (chạm giới hạn 231 lần), quay lui DSATUR 772/800 (28 lần, đều ở mức Chuyên gia), tham lam thứ tự cố định 6/800, tham lam DSATUR 417/800. Đã chèn bảng thật 4.1 (đặc điểm bốn mức), 4.2, 4.3, 4.4 (số liệu 800 đề), cập nhật caption và 4.4/4.7; viết lại 4.5 ngắn gọn theo bảng; cập nhật 4.6 khớp số liệu mới. Không tiết lộ nguồn/seed/cách sinh bộ đề trong Chương 4; Mở đầu và 4.1 cũng đã bỏ số 10.437, `data/puzzle_bank.txt`, chữ “ngân hàng đề”. Hình 4.5 vẫn là placeholder chờ chèn biểu đồ.
