@@ -74,7 +74,7 @@ Quy tắc:
 
 Số liệu đo ngày 2026-12-21 trên đề mẫu, thời gian là trung vị 5 lượt bằng `BenchmarkRunner`, dùng làm mốc kiểm tra nội bộ (Chương 4 không dùng đề mẫu làm dữ liệu thực nghiệm). Các số 4208 / 4157 / 51 / 5 khớp mốc kiểm tra. Bảng kết quả 800 đề nằm ở mục 4.4–4.5 của báo cáo.
 
-Kết quả 800 đề (2026-12-23, 200 đề mỗi mức, 3 lượt, trung vị): quay lui thứ tự cố định 569/800 (chạm giới hạn 231), quay lui DSATUR 772/800 (28), tham lam thứ tự cố định 6/800, tham lam DSATUR 417/800. Thời gian/đề toàn bộ: 149,12 / 125,08 / 0,34 / 2,82 ms. Bảng 4.1–4.4 đã chèn bảng thật; Hình 4.1–4.5 còn placeholder.
+Kết quả 800 đề (2026-12-23, 200 đề mỗi mức, 3 lượt, trung vị): quay lui thứ tự cố định 569/800 (chạm giới hạn 231), quay lui DSATUR 772/800 (28), tham lam thứ tự cố định 6/800, tham lam DSATUR 417/800. Thời gian/đề toàn bộ: 149,12 / 125,08 / 0,34 / 2,82 ms. Bảng 4.1–4.4 đã chèn bảng thật; Hình 4.5 đã chèn biểu đồ (`Walkthrough/hinh_4_5_bieu_do_so_sanh.png`), Hình 4.1–4.4 còn placeholder.
 
 ## 6. Chỉ số tổng hợp
 
@@ -112,4 +112,4 @@ Trước khi tin số liệu:
 - Đã có `PuzzleBank`, `PuzzleGenerator`, `PuzzleSetReader`, `BenchmarkRunner`; đã sửa hai lời gọi API cũ trong `SolutionVerifier` (`Puzzle.color` → `Puzzle.givenAt`, `SudokuGraph.edges()` → `GRAPH.edges`) trước khi đo, phép kiểm tra và UML không đổi.
 - Đã chạy đề mẫu (5 lượt) và 800 đề (3 lượt), đối chiếu mốc 4208 / 4157 / 51 / 5.
 - Đã đưa bảng số liệu và nhận xét vào Chương 4; đã chèn bảng thật 4.1–4.4, viết lại 4.5 ngắn theo bảng, cập nhật 4.6–4.7.
-- Còn lại: chèn biểu đồ thật cho Hình 4.5; tùy chọn lưu script chạy chuẩn vào `tools/run_benchmark.py` (lần đo này chạy bằng script tạm ngoài repo, chỉ gọi `BenchmarkRunner`).
+- Còn lại: chèn hình thật cho Hình 4.1–4.4 (giao diện, cận cảnh bàn cờ, xem trước Half-step, Finish); tùy chọn lưu script chạy chuẩn vào `tools/run_benchmark.py` (lần đo này chạy bằng script tạm ngoài repo, chỉ gọi `BenchmarkRunner`).
