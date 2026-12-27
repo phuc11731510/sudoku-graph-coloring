@@ -1,6 +1,6 @@
 # Walkthrough: Báo cáo cuối kỳ
 
-Cập nhật: 2026-12-27. Trạng thái: **đã có sườn trong Google Doc; đang viết nội dung. Các mục 1.1–1.2, 1.3, 1.4, 3.1–3.7, Chương 4 (4.1–4.7) và Chương 5 (5.1–5.3) đã có bản thảo; bảng 4.1–4.4 đã chèn bảng thật, Hình 4.5 đã chèn biểu đồ từ kết quả 800 đề; các hình còn lại của Chương 1, Chương 3 và Hình 4.1–4.4 còn placeholder chờ chèn hình thật.**
+Cập nhật: 2026-12-27. Trạng thái: **đã có sườn trong Google Doc; đang viết nội dung. Các mục 1.1–1.2, 1.3, 1.4, 3.1–3.7, Chương 4 (4.1–4.7) và Chương 5 (5.1–5.3) đã có bản thảo; bảng 4.1–4.4 đã chèn bảng thật, Hình 4.5 đã chèn biểu đồ từ kết quả 800 đề; các hình còn lại của Chương 3 và Hình 4.1–4.4 còn placeholder chờ chèn hình thật.**
 
 ## 1. Tài liệu chung
 
@@ -59,8 +59,6 @@ Thân báo cáo khoảng 28–36 trang; 30 trang là mục tiêu hợp lý.
 
 Hình:
 
-- 1.1 Đồ thị vô hướng.
-- 1.2 Ví dụ tô màu hợp lệ.
 - 2.1 Bàn Sudoku 9×9.
 - 2.2 Một phần đồ thị Sudoku.
 - 2.3 20 đỉnh kề của một ô.
@@ -130,4 +128,4 @@ Bảng:
 - Ngày 2026-12-23: chuyển Chương 4 sang thực nghiệm **800 đề (200 đề mỗi mức)**, chạy trực tiếp bằng `BenchmarkRunner` trên máy: `SolveLimits(20000, 1)`, 3 lượt lấy trung vị. Kết quả tổng: quay lui thứ tự cố định 569/800 (chạm giới hạn 231 lần), quay lui DSATUR 772/800 (28 lần, đều ở mức Chuyên gia), tham lam thứ tự cố định 6/800, tham lam DSATUR 417/800. Đã chèn bảng thật 4.1 (đặc điểm bốn mức), 4.2, 4.3, 4.4 (số liệu 800 đề), cập nhật caption và 4.4/4.7; viết lại 4.5 ngắn gọn theo bảng; cập nhật 4.6 khớp số liệu mới. Không tiết lộ nguồn/seed/cách sinh bộ đề trong Chương 4; Mở đầu và 4.1 cũng đã bỏ số 10.437, `data/puzzle_bank.txt`, chữ “ngân hàng đề”. Hình 4.5 khi đó còn là placeholder chờ chèn biểu đồ.
 - Ngày 2026-12-27: vẽ và chèn **Hình 4.5** từ kết quả 800 đề (`Walkthrough/hinh_4_5_bieu_do_so_sanh.png`; hai biểu đồ con dùng thang log: (a) số nút trung bình mỗi đề, (b) thời gian trung bình mỗi đề theo bốn mức), thay placeholder bằng ảnh căn giữa và caption “Hình 4.5. Biểu đồ so sánh kết quả thực nghiệm”. Chỉ còn Hình 4.1–4.4 và các hình Chương 3 là placeholder.
 - Ngày 2026-12-27 (tiếp): viết đầy đủ **Chương 5. Kết luận** thay 3 dòng sườn: 5.1 gồm 4 đoạn (mô hình, engine, kết quả 800 đề, giao diện), 5.2 gồm 3 đoạn (phạm vi/thuật toán, hạn chế thực nghiệm, hiệu năng/giao diện), 5.3 gồm 3 đoạn (mô hình/thuật toán, hiệu năng/thực nghiệm, sản phẩm). Tổng khoảng 5.100 ký tự, 14 pt, căn đều, giãn dòng 1,3.
-- Ngày 2026-12-27 (tiếp 2): viết **1.1. Các khái niệm cơ bản** (4 đoạn: đồ thị vô hướng đơn, bậc và đồ thị chính quy, đường đi/chu trình/liên thông/đồ thị con, clique) kèm placeholder `[Hình 1.1. Đồ thị vô hướng — chỗ chèn hình]`; viết **1.2. Tô màu đồ thị** (3 đoạn: phép tô màu hợp lệ, sắc số và quan hệ với số clique, độ phức tạp NP-đầy-đủ khi k ≥ 3) kèm placeholder `[Hình 1.2. Ví dụ tô màu hợp lệ — chỗ chèn hình]`. Tất cả đoạn mới 14 pt, căn đều, giãn dòng 1,3.
+- Ngày 2026-12-27 (tiếp 2): viết **1.1. Các khái niệm cơ bản** (4 đoạn: đồ thị vô hướng đơn, bậc và đồ thị chính quy, đường đi/chu trình/liên thông/đồ thị con, clique); viết **1.2. Tô màu đồ thị** (3 đoạn: phép tô màu hợp lệ, sắc số và quan hệ với số clique, độ phức tạp NP-đầy-đủ khi k ≥ 3). Sau đó bỏ các placeholder hình 1.1–1.2 và câu dẫn tương ứng khỏi Chương 1; viết lại 1.2 theo hướng đơn giản, bớt ký hiệu hàn lâm. Tất cả đoạn mới 14 pt, căn đều, giãn dòng 1,3.
